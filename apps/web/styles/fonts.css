@@ -1,0 +1,16 @@
+@layer base {
+  :root {
+    --font-display-family:
+      var(--font-playfair), var(--font-devanagari), Georgia, serif;
+    --font-body-family:
+      var(--font-manrope), var(--font-devanagari), system-ui, sans-serif;
+  }
+
+  /* Nepali sets every heading in Noto Sans Devanagari, never a mixed serif. */
+  :root:lang(ne) {
+    --font-display-family:
+      var(--font-devanagari), var(--font-manrope), system-ui, sans-serif;
+    --font-body-family:
+      var(--font-devanagari), var(--font-manrope), system-ui, sans-serif;
+  }
+}

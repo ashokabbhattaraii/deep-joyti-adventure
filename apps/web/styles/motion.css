@@ -1,0 +1,127 @@
+/*
+ * Carved Newari windows have a wide lintel and sill that run past the frame.
+ * Both polygons have the same 12 points, so the browser can morph one into
+ * the other: the hero opens like a window onto the festival outside.
+ */
+:root {
+  --window-shape: polygon(
+    0% 4%,
+    100% 4%,
+    100% 13%,
+    89% 13%,
+    89% 82%,
+    100% 82%,
+    100% 91%,
+    0% 91%,
+    0% 82%,
+    11% 82%,
+    11% 13%,
+    0% 13%
+  );
+  --window-closed: polygon(
+    26% 16%,
+    74% 16%,
+    74% 23%,
+    68% 23%,
+    68% 74%,
+    74% 74%,
+    74% 81%,
+    26% 81%,
+    26% 74%,
+    32% 74%,
+    32% 23%,
+    26% 23%
+  );
+  --window-open: polygon(
+    0% 0%,
+    100% 0%,
+    100% 10%,
+    100% 10%,
+    100% 90%,
+    100% 90%,
+    100% 100%,
+    0% 100%,
+    0% 90%,
+    0% 90%,
+    0% 10%,
+    0% 10%
+  );
+}
+
+@theme {
+  --animate-window-open: window-open 1500ms 250ms var(--ease-out-soft) both;
+  --animate-hero-text: hero-text 700ms 1150ms ease-out both;
+  --animate-slide-timer: slide-timer 7s linear both;
+  --animate-page-in: page-in 320ms ease-out both;
+  --animate-menu-in: menu-in 180ms var(--ease-out-soft) both;
+  --animate-drawer-in: drawer-in 280ms var(--ease-out-soft) both;
+
+  @keyframes window-open {
+    from {
+      clip-path: var(--window-closed);
+    }
+    to {
+      clip-path: var(--window-open);
+    }
+  }
+
+  @keyframes hero-text {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes slide-timer {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+  }
+
+  @keyframes drawer-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+}
+
+/* A photo in a window frame: the shutters open as it scrolls into view. */
+@utility scroll-window {
+  --scroll-range: entry 15% cover 46%;
+  clip-path: var(--window-shape);
+  animation: scroll-window var(--ease-out-soft) both var(--play-entrance);
+  animation-timeline: view(0px);
+  animation-range: var(--scroll-range);
+}
+
+@keyframes scroll-window {
+  from {
+    clip-path: var(--window-closed);
+  }
+  to {
+    clip-path: var(--window-shape);
+  }
+}
+
+/* Darkens a photo where white text sits: the navigation and the lower part. */
+@utility photo-scrim {
+  background: linear-gradient(
+    to bottom,
+    rgb(18 23 26 / 0.62) 0%,
+    rgb(18 23 26 / 0.28) 32%,
+    rgb(18 23 26 / 0.42) 55%,
+    rgb(18 23 26 / 0.86) 100%
+  );
+}

@@ -1,0 +1,634 @@
+{
+  "Meta": {
+    "siteTitle": "Deep Jyoti Adventure Tours and Travels",
+    "titleTemplate": "%s | Deep Jyoti Adventure",
+    "tagline": "Adventure, culture and comfort, all under one roof.",
+    "home": {
+      "title": "Nepal Tours, Trekking and Vehicle Rental",
+      "description": "Plan tours, treks, vehicle rental and hotel stays in Nepal with one team in Kathmandu. Quotes in Nepalese rupees, confirmed by a person."
+    },
+    "about": {
+      "title": "About Us",
+      "description": "Who we are, how we plan a journey, and what you can expect from Deep Jyoti Adventure Tours and Travels in Kathmandu."
+    },
+    "nepalTours": {
+      "title": "Nepal Tour Packages",
+      "description": "Private tours across Kathmandu, Pokhara, Chitwan, Lumbini and Mustang. Filter by destination, length and price."
+    },
+    "internationalTours": {
+      "title": "International Tours from Nepal",
+      "description": "Trips from Kathmandu to Bhutan, Tibet, Thailand and India, with flights, hotels and guides arranged for you."
+    },
+    "trekking": {
+      "title": "Trekking and Hiking in Nepal",
+      "description": "Guided treks to Everest Base Camp, Annapurna Base Camp, Langtang and Poon Hill, with day-by-day altitude."
+    },
+    "sightseeing": {
+      "title": "Sightseeing Tours",
+      "description": "Day tours and short breaks in Kathmandu, Pokhara and Chitwan with a private car and local guide."
+    },
+    "corporate": {
+      "title": "Corporate and Group Tours",
+      "description": "Team retreats, study tours, conferences and family groups in Nepal, with vehicles and rooms arranged together."
+    },
+    "activities": {
+      "title": "Adventure Activities",
+      "description": "Rafting, paragliding, hiking, wildlife and cultural experiences across Nepal."
+    },
+    "destinations": {
+      "title": "Destinations in Nepal",
+      "description": "From Lumbini on the plains to Everest Base Camp at 5,364 m: where to go, when to go and how to get there."
+    },
+    "vehicles": {
+      "title": "Vehicle Rental in Nepal",
+      "description": "Hire a car, SUV, 4WD jeep, Hiace or tourist bus with a driver. Find the right size for your group."
+    },
+    "transfers": {
+      "title": "Airport Transfers",
+      "description": "Pick-up and drop-off at Kathmandu, Pokhara and Bhairahawa airports. Send your flight number and we plan around it."
+    },
+    "hotels": {
+      "title": "Hotel Booking",
+      "description": "Heritage houses, lakeside hotels, safari lodges and tea houses in Nepal. Send your dates and we check rooms for you."
+    },
+    "plan": {
+      "title": "Plan Your Trip",
+      "description": "Tell us your dates, budget and interests, and receive a private itinerary and quotation in Nepalese rupees."
+    },
+    "gallery": {
+      "title": "Travel Gallery",
+      "description": "Photographs of Nepal's festivals, mountains, wildlife and roads."
+    },
+    "contact": {
+      "title": "Contact Us",
+      "description": "Call, email or message Deep Jyoti Adventure Tours and Travels in Kathmandu, Nepal."
+    },
+    "credits": {
+      "title": "Photo Credits",
+      "description": "Photographers and licences for the images used on this website."
+    }
+  },
+  "Common": {
+    "skipToContent": "Skip to content",
+    "viewDetails": "View details",
+    "bookNow": "Book now",
+    "seeAll": "See all",
+    "whatsapp": "WhatsApp",
+    "chatOnWhatsApp": "Chat on WhatsApp",
+    "askOnWhatsApp": "Ask on WhatsApp",
+    "call": "Call",
+    "email": "Email",
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next",
+    "home": "Home",
+    "breadcrumb": "Breadcrumb",
+    "sample": "Sample",
+    "sampleNote": "Sample details. Our team confirms the final itinerary, price and dates with you.",
+    "from": "From",
+    "perPerson": "per person",
+    "perDay": "per day",
+    "perNight": "per night",
+    "priceOnRequest": "Price on request",
+    "price": "NPR {amount}",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "metres": "{value, number} m",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "bags": "{count, plural, one {# bag} other {# bags}}",
+    "optional": "optional",
+    "difficulty": {
+      "easy": "Easy",
+      "moderate": "Moderate",
+      "demanding": "Demanding"
+    }
+  },
+  "Whatsapp": {
+    "general": "Hello Deep Jyoti Adventure Tours and Travels. I would like to inquire about your travel services.",
+    "subject": "Hello Deep Jyoti Adventure Tours and Travels. I would like to inquire about: {subject}.",
+    "review": "Hello Deep Jyoti Adventure Tours and Travels. I travelled with you and would like to share a review."
+  },
+  "Nav": {
+    "main": "Main",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "contactBar": "Contact details",
+    "kathmanduTime": "Kathmandu {time}",
+    "language": "Language",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme",
+    "planTrip": "Plan your trip",
+    "home": "Home",
+    "about": "About us",
+    "tours": "Tours",
+    "experiences": "Experiences",
+    "services": "Travel services",
+    "gallery": "Gallery",
+    "contact": "Contact",
+    "nepalTours": "Nepal tours",
+    "nepalToursHint": "Culture, wildlife and mountain roads",
+    "internationalTours": "International tours",
+    "internationalToursHint": "Bhutan, Tibet, Thailand, India",
+    "trekking": "Trekking and hiking",
+    "trekkingHint": "From five days to Everest Base Camp",
+    "sightseeing": "Sightseeing tours",
+    "sightseeingHint": "Kathmandu, Pokhara and Chitwan",
+    "corporate": "Corporate and group tours",
+    "corporateHint": "Retreats, study tours and events",
+    "activities": "Adventure activities",
+    "activitiesHint": "Rafting, paragliding and more",
+    "destinations": "Destinations",
+    "destinationsHint": "Seven places, 150 m to 5,364 m",
+    "vehicles": "Vehicle rental",
+    "vehiclesHint": "Cars, jeeps, Hiace and buses",
+    "transfers": "Airport transfers",
+    "transfersHint": "Met on arrival, day or night",
+    "hotels": "Hotel booking",
+    "hotelsHint": "Heritage houses to safari lodges",
+    "plan": "Customized tours",
+    "planHint": "An itinerary built around you"
+  },
+  "Home": {
+    "hero": {
+      "title": "Discover Nepal Beyond the Ordinary.",
+      "lead": "Experience the beauty of the Himalayas, the richness of Nepalese culture, and unforgettable adventures with Deep Jyoti Adventure Tours and Travels.",
+      "primary": "Explore our tours",
+      "secondary": "Plan your journey",
+      "slides": "Featured places",
+      "showSlide": "Show {name}"
+    },
+    "journey": {
+      "title": "Kathmandu to Mustang, by road",
+      "lead": "A coach for the highway and a 4WD where the road turns rough. We match the vehicle to the road, and a driver comes with it.",
+      "altitude": "metres above sea level"
+    },
+    "welcome": {
+      "title": "Deep Jyoti means the light of a lamp",
+      "body1": "In Nepal a small oil lamp is lit to welcome a guest and to wish a traveller well. We took it as our name because that is how we like to work: someone is waiting for you, and the way ahead is clear.",
+      "body2": "From our base in Kathmandu we arrange tours, treks, vehicles and hotels as one plan. You deal with one team from the first message to the drive back to the airport.",
+      "action": "More about us"
+    },
+    "services": {
+      "title": "Everything for the journey, in one place",
+      "lead": "Book one service on its own, or let us join several into a single trip.",
+      "nepalTours": "Private tours of the valley, the lakes and the plains.",
+      "trekking": "Guided walks from five days to two weeks.",
+      "sightseeing": "Day tours with a car, a driver and a guide.",
+      "activities": "Rivers, ridges, wildlife and festivals.",
+      "vehicles": "Six sizes, from a car to a 35-seat bus.",
+      "transfers": "We follow your flight and meet you outside.",
+      "hotels": "Rooms checked and held on your behalf.",
+      "internationalTours": "Trips abroad, starting in Kathmandu.",
+      "corporate": "Teams, schools and large families."
+    },
+    "packages": {
+      "title": "Popular tours in Nepal",
+      "lead": "Good starting points. Every one can be shortened, extended or mixed with another.",
+      "action": "See all Nepal tours"
+    },
+    "destinations": {
+      "title": "From the plains to the roof of the world",
+      "lead": "In a country about 200 km wide, the land climbs more than 8,000 m. Seven places, in order of altitude.",
+      "action": "Compare destinations"
+    },
+    "trekking": {
+      "title": "Know every climb before you start",
+      "lead": "Choose a trek to see where you sleep each night and how high it is.",
+      "chooseTrek": "Choose a trek",
+      "highestNight": "Highest night",
+      "length": "Length",
+      "grade": "Grade",
+      "action": "See this trek",
+      "all": "All treks"
+    },
+    "activities": {
+      "title": "Days that need a helmet, a paddle or a drum",
+      "lead": "Add one to a tour, or build a week around them.",
+      "action": "See all activities"
+    },
+    "vehicles": {
+      "title": "How many of you are travelling?",
+      "lead": "Set your group size and we suggest the vehicle that fits, with a driver who knows the road.",
+      "groupSize": "Group size",
+      "seats": "Seats up to",
+      "luggage": "Luggage",
+      "bestFor": "Best for",
+      "action": "See the full fleet",
+      "inquire": "Ask about this vehicle"
+    },
+    "sightseeing": {
+      "title": "Three cities, three good days",
+      "lead": "Short tours with a private car. Start from your hotel, stop where you like.",
+      "action": "See sightseeing tours"
+    },
+    "international": {
+      "title": "Beyond Nepal",
+      "lead": "Kathmandu is a short flight from some of Asia's great cities. We arrange the flights, hotels and guides.",
+      "intro": "Fly with us to",
+      "action": "See international tours"
+    },
+    "hotels": {
+      "title": "Somewhere good to sleep",
+      "lead": "Tell us the area and your budget. We check real rooms with the hotel and reply with options.",
+      "action": "Request a hotel"
+    },
+    "custom": {
+      "title": "A private tour, built in three steps",
+      "step1Title": "Tell us your idea",
+      "step1Body": "Dates, budget, pace and anything you must see.",
+      "step2Title": "Read your draft",
+      "step2Body": "You receive a day-by-day plan with a price in rupees.",
+      "step3Title": "Change it, then confirm",
+      "step3Body": "Nothing is booked until you say yes and we confirm it in writing.",
+      "action": "Start your plan"
+    },
+    "why": {
+      "title": "Why travellers choose Deep Jyoti",
+      "oneTeamTitle": "One team for the whole trip",
+      "oneTeamBody": "Guide, vehicle and hotel are planned together, so nobody blames anybody else.",
+      "peopleTitle": "People check every request",
+      "peopleBody": "We verify rooms, vehicles and dates before we say they are available.",
+      "rupeesTitle": "Clear prices in rupees",
+      "rupeesBody": "Your quotation lists what is included and what is not.",
+      "localTitle": "Based in Kathmandu",
+      "localBody": "Call or message us on the same number before, during and after your trip."
+    },
+    "testimonials": {
+      "title": "What travellers say",
+      "emptyTitle": "Travelled with us?",
+      "emptyBody": "We publish only reviews from real guests, after checking the booking. Yours could be the first one here.",
+      "emptyAction": "Send your review"
+    },
+    "gallery": {
+      "title": "Seen along the way",
+      "action": "Open the gallery"
+    },
+    "cta": {
+      "title": "Have a trip in mind that is not on this page?",
+      "lead": "Most of our journeys start with a rough idea. Send yours.",
+      "primary": "Plan your trip"
+    },
+    "inquiry": {
+      "title": "Ask us anything",
+      "lead": "Leave your question and the best way to reach you. For a quick answer, message us on WhatsApp."
+    }
+  },
+  "About": {
+    "title": "A lamp for the road",
+    "lead": "Deep Jyoti Adventure Tours and Travels is a travel company in Kathmandu, Nepal.",
+    "introTitle": "Who we are",
+    "intro1": "We plan journeys in Nepal and beyond for visitors, families, schools and companies. That can mean a two-week trek, a hotel in Pokhara or a car for the morning.",
+    "intro2": "Our name joins two words, deep, a lamp, and jyoti, light. A lamp is lit in Nepali homes to welcome a guest. We try to bring the same care to your trip.",
+    "visionTitle": "Our vision",
+    "vision": "To be the company travellers trust to show them Nepal as it is: its culture, its mountains and its people.",
+    "missionTitle": "Our mission",
+    "mission": "To arrange safe, comfortable and honest travel, and to make every part of it easy to understand before you pay.",
+    "philosophyTitle": "How we think about travel",
+    "philosophy": "A good trip leaves time. We would rather show you three places well than seven through a window. We choose local guides, local kitchens and family-run lodges where we can, so more of what you spend stays with the people you meet.",
+    "servicesTitle": "What we arrange",
+    "commitmentTitle": "Our promise to you",
+    "commitment1": "We answer your questions plainly, including when the answer is no.",
+    "commitment2": "We confirm a booking only after checking it with the hotel, driver or guide.",
+    "commitment3": "We tell you the price, and what it leaves out, before you decide.",
+    "commitment4": "You can reach us on one number throughout your trip.",
+    "ctaTitle": "Shall we plan something?",
+    "ctaLead": "Tell us when you are free and what you would like to see."
+  },
+  "Tours": {
+    "nepalTitle": "Tours in Nepal",
+    "nepalLead": "Private journeys through old cities, lakes, jungle and mountain roads.",
+    "internationalTitle": "International tours",
+    "internationalLead": "Leave from Kathmandu with flights, hotels and guides already arranged.",
+    "trekkingTitle": "Trekking and hiking",
+    "trekkingLead": "Guided walks in the Himalaya, planned around safe altitude gain.",
+    "sightseeingTitle": "Sightseeing tours",
+    "sightseeingLead": "Day tours and short breaks with a private car and a local guide.",
+    "filters": "Filter tours",
+    "destination": "Destination",
+    "duration": "Length",
+    "category": "Category",
+    "price": "Price",
+    "any": "Any",
+    "durationShort": "1 to 3 days",
+    "durationMedium": "4 to 7 days",
+    "durationLong": "8 days or more",
+    "priceLow": "Under NPR 50,000",
+    "priceMid": "NPR 50,000 to 100,000",
+    "priceHigh": "Over NPR 100,000",
+    "categories": {
+      "nepal": "Nepal tours",
+      "trekking": "Trekking",
+      "sightseeing": "Sightseeing",
+      "international": "International"
+    },
+    "showAllCategories": "All categories",
+    "results": "{count, plural, =0 {No tours} one {# tour} other {# tours}}",
+    "clear": "Clear filters",
+    "emptyTitle": "No tour matches these filters",
+    "emptyBody": "Clear a filter, or tell us what you want and we will build it.",
+    "gradesTitle": "What the grades mean",
+    "gradeEasy": "Up to five hours of walking a day, below 3,500 m. For anyone who walks regularly.",
+    "gradeModerate": "Five to six hours a day, sleeping up to about 4,100 m. Some hill training helps.",
+    "gradeDemanding": "Six hours or more a day, sleeping above 4,500 m. You need good fitness and time to adjust."
+  },
+  "Tour": {
+    "overview": "Overview",
+    "highlights": "Highlights",
+    "itinerary": "Day by day",
+    "day": "Day {day}",
+    "altitudeTitle": "Where you sleep, night by night",
+    "altitudeDescription": "Line chart of overnight altitude. Lowest {min} m, highest {max} m.",
+    "included": "Included",
+    "excluded": "Not included",
+    "accommodation": "Accommodation",
+    "transport": "Transport",
+    "duration": "Length",
+    "difficulty": "Grade",
+    "groupSize": "Group size",
+    "groupRange": "{min} to {max} people",
+    "season": "Available",
+    "place": "Where",
+    "price": "Price",
+    "gallery": "Photos",
+    "inquiryTitle": "Ask about this tour",
+    "inquiryLead": "Send your dates. We check availability and reply with a quotation. Nothing is booked yet.",
+    "relatedTitle": "You may also like"
+  },
+  "Destinations": {
+    "title": "Destinations",
+    "lead": "Seven places in Nepal, from 150 m to 5,364 m above the sea.",
+    "altitude": "Altitude",
+    "bestSeason": "Best time",
+    "gettingThere": "Getting there",
+    "highlights": "What to see",
+    "toursTitle": "Tours that visit {name}",
+    "toursEmpty": "We have no ready-made tour here yet, but we can build one for you.",
+    "othersTitle": "Other destinations",
+    "explore": "Explore {name}"
+  },
+  "Activities": {
+    "title": "Adventure activities",
+    "lead": "Take a morning on the river or a week in the hills. We arrange the operator, the transport and the timing.",
+    "jumpTo": "Jump to an activity",
+    "location": "Where",
+    "duration": "How long",
+    "difficulty": "Grade",
+    "price": "Price",
+    "goodToKnow": "Good to know",
+    "inquire": "Ask about {name}"
+  },
+  "Vehicles": {
+    "title": "Vehicle rental",
+    "lead": "Every vehicle comes with a driver. Choose by size, then ask us to check your dates.",
+    "passengers": "Passengers",
+    "luggage": "Luggage",
+    "driver": "Driver",
+    "driverIncluded": "Included",
+    "features": "Features",
+    "availability": "Availability",
+    "availabilityOnRequest": "Checked on request",
+    "availabilityUnavailable": "Not available now",
+    "bestFor": "Best for",
+    "inquire": "Request this vehicle",
+    "conditionsTitle": "Rental conditions",
+    "condition1": "A request is not a booking. We confirm by phone, WhatsApp or email after checking the vehicle and driver.",
+    "condition2": "Fuel, tolls, parking and the driver's meals are listed separately in your quotation.",
+    "condition3": "Mountain roads can close in the monsoon. We may suggest another route or date.",
+    "condition4": "The vehicle shown may differ from the one you receive. Size and class stay the same.",
+    "formTitle": "Request a vehicle",
+    "formLead": "Tell us the route and dates. We check the vehicle and reply with a price.",
+    "transferTitle": "Only need the airport run?",
+    "transferBody": "Send your flight number and we plan the pick-up around it.",
+    "transferAction": "Book an airport transfer"
+  },
+  "Transfers": {
+    "title": "Airport transfers",
+    "lead": "Someone waiting with your name when you land, and a car at the door when you leave.",
+    "point1Title": "We watch your flight",
+    "point1Body": "Give us the flight number and we adjust if it is late.",
+    "point2Title": "Met outside arrivals",
+    "point2Body": "Your driver waits outside the terminal with a name board.",
+    "point3Title": "The right size of vehicle",
+    "point3Body": "Tell us about trekking bags, prams or wheelchairs and we send enough room.",
+    "formTitle": "Request a transfer",
+    "formLead": "We confirm the driver and price after checking your flight."
+  },
+  "Hotels": {
+    "title": "Hotel booking",
+    "lead": "Tell us where and when. We contact the hotel, check the room and send you options.",
+    "rooms": "Rooms",
+    "amenities": "Amenities",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "inquire": "Request this stay",
+    "sampleNote": "These are examples of the kinds of stay we arrange, not specific properties. Photos are illustrative.",
+    "formTitle": "Request a hotel",
+    "formLead": "This is a request, not a reservation. We reply once the hotel confirms a room."
+  },
+  "Corporate": {
+    "title": "Corporate and group tours",
+    "lead": "One plan, one invoice and enough vehicles for everybody.",
+    "types": {
+      "retreatTitle": "Team retreats",
+      "retreatBody": "Two or three days in Pokhara, Nagarkot or Chitwan, with meeting space and free time.",
+      "studyTitle": "School and college tours",
+      "studyBody": "Heritage, geography and wildlife routes with clear supervision and simple meals.",
+      "eventTitle": "Conferences and incentives",
+      "eventBody": "Airport transfers, hotel blocks and evening programmes for delegates.",
+      "familyTitle": "Weddings and family groups",
+      "familyBody": "Buses, rooms and temple visits planned around the ceremony."
+    },
+    "includedTitle": "What we take care of",
+    "included1": "Vehicles from Hiace to 35-seat bus",
+    "included2": "Rooms for the whole group in one place",
+    "included3": "Meals for different diets",
+    "included4": "Guides who can lead a large group",
+    "included5": "One contact person for the organiser",
+    "formTitle": "Tell us about your group",
+    "formLead": "Rough numbers are fine. We prepare a quotation you can share with your team."
+  },
+  "Plan": {
+    "title": "Plan your trip",
+    "lead": "Answer what you can. Leave the rest to us.",
+    "formTitle": "Your journey",
+    "formLead": "We reply with a draft itinerary and a price in Nepalese rupees.",
+    "nextTitle": "What happens next",
+    "next1": "We read your request and check dates, rooms and vehicles.",
+    "next2": "You receive a draft itinerary with a quotation.",
+    "next3": "You change what you like. We confirm in writing when you agree.",
+    "preferTalk": "Would you rather talk?"
+  },
+  "Gallery": {
+    "title": "Gallery",
+    "lead": "Festivals, mountains, wildlife and the roads between them.",
+    "filter": "Filter photos",
+    "all": "All",
+    "categories": {
+      "culture": "Culture",
+      "himalaya": "Himalaya",
+      "adventure": "Adventure",
+      "festivals": "Festivals",
+      "wildlife": "Wildlife",
+      "vehicles": "Vehicles"
+    },
+    "open": "Open photo: {alt}",
+    "viewer": "Photo viewer",
+    "photoBy": "Photo: {author}, {license}"
+  },
+  "Contact": {
+    "title": "Contact us",
+    "lead": "Write, call or send a message. We are in Kathmandu, Nepal.",
+    "detailsTitle": "Reach us directly",
+    "address": "Address",
+    "addressValue": "Kathmandu, Nepal",
+    "phone": "Phone",
+    "formTitle": "Send a message",
+    "formLead": "Tell us what you need and how to reach you.",
+    "mapTitle": "Map of Kathmandu, Nepal",
+    "openMap": "Open in OpenStreetMap",
+    "follow": "Follow us"
+  },
+  "Credits": {
+    "title": "Photo credits",
+    "lead": "These photographs were shared by their makers under open licences. Thank you. Images are resized and may be cropped.",
+    "photo": "Photo",
+    "author": "Photographer",
+    "license": "Licence",
+    "source": "Source"
+  },
+  "Inquiry": {
+    "submit": "Send inquiry",
+    "submitting": "Sending",
+    "privacy": "We use your details only to answer this inquiry.",
+    "checkFields": "Check the highlighted fields.",
+    "failed": "Your inquiry was not sent. Check your connection and try again, or message us on WhatsApp.",
+    "receivedTitle": "We have your inquiry",
+    "receivedBody": "Our team will check the details and reply. This is not a confirmed booking yet.",
+    "handoffTitle": "One more step: send it to us",
+    "handoffBody": "Your inquiry is ready. Send it by WhatsApp or email and our team will check the details and reply. This is not a confirmed booking yet.",
+    "reference": "Reference",
+    "sendWhatsApp": "Send on WhatsApp",
+    "sendEmail": "Send by email",
+    "followUp": "Follow up on WhatsApp",
+    "another": "Write another inquiry",
+    "messageIntro": "Hello Deep Jyoti Adventure Tours and Travels. I would like to send this inquiry.",
+    "emailSubject": "Inquiry {reference}",
+    "choose": "Choose",
+    "types": {
+      "general": "General inquiry",
+      "tour": "Tour booking",
+      "vehicle": "Vehicle rental",
+      "transfer": "Airport transfer",
+      "hotel": "Hotel booking",
+      "custom": "Customized tour",
+      "corporate": "Corporate or group travel"
+    },
+    "fields": {
+      "name": "Full name",
+      "email": "Email",
+      "phone": "Phone number",
+      "whatsapp": "WhatsApp number",
+      "country": "Country",
+      "subject": "Subject",
+      "tour": "Tour",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "travelers": "Number of travellers",
+      "days": "Number of days",
+      "pickup": "Pick-up location",
+      "dropoff": "Drop-off location",
+      "pickupDate": "Pick-up date",
+      "pickupTime": "Pick-up time",
+      "returnDate": "Return date",
+      "passengers": "Number of passengers",
+      "vehicle": "Vehicle",
+      "direction": "Pick-up or drop-off",
+      "airport": "Airport",
+      "destination": "Destination",
+      "flightNumber": "Flight number",
+      "arrivalDate": "Flight date",
+      "arrivalTime": "Flight time",
+      "luggage": "Luggage",
+      "checkIn": "Check-in date",
+      "checkOut": "Check-out date",
+      "rooms": "Number of rooms",
+      "guests": "Number of guests",
+      "accommodation": "Accommodation preference",
+      "travelStyle": "Travel style",
+      "budget": "Budget in NPR",
+      "organization": "Organization name",
+      "purpose": "Event or travel purpose",
+      "transport": "Transport needed",
+      "requirements": "Special requirements",
+      "message": "Message"
+    },
+    "hints": {
+      "phone": "Include the country code, for example +977.",
+      "whatsapp": "If different from your phone number.",
+      "budget": "For the whole group.",
+      "destination": "City, hotel or area.",
+      "luggage": "For example: 2 suitcases, 1 trekking bag.",
+      "requirements": "Diet, mobility, children, health."
+    },
+    "options": {
+      "direction": {
+        "pickup": "Pick me up from the airport",
+        "dropoff": "Take me to the airport"
+      },
+      "airport": {
+        "ktm": "Kathmandu, Tribhuvan International",
+        "pkr": "Pokhara International",
+        "bwa": "Bhairahawa, Gautam Buddha International",
+        "other": "Another airport"
+      },
+      "vehicle": {
+        "car": "Car",
+        "suv": "SUV",
+        "jeep": "Jeep and 4WD",
+        "hiace": "Toyota Hiace",
+        "minibus": "Tourist minibus",
+        "bus": "Tourist bus",
+        "unsure": "Not sure, please advise"
+      },
+      "accommodation": {
+        "budget": "Budget, clean and simple",
+        "comfort": "Comfort, three-star",
+        "premium": "Premium, four to five-star",
+        "heritage": "Heritage house or lodge",
+        "none": "I do not need a hotel"
+      },
+      "travelStyle": {
+        "culture": "Culture and heritage",
+        "adventure": "Trekking and adventure",
+        "family": "Family holiday",
+        "pilgrimage": "Pilgrimage",
+        "relaxed": "Slow and relaxed"
+      }
+    },
+    "errors": {
+      "required": "Fill in this field.",
+      "email": "Enter an email address like name@example.com.",
+      "phone": "Enter a phone number with 7 to 15 digits.",
+      "number": "Enter a whole number, 1 or more.",
+      "tooMany": "This number is too large. Describe the group in your message.",
+      "tooLong": "This text is too long. Shorten it.",
+      "pastDate": "Choose today or a later date.",
+      "dateOrder": "Choose a date after the first one.",
+      "option": "Choose one of the options."
+    }
+  },
+  "Footer": {
+    "blurb": "Tours, treks, vehicles and hotels in Nepal, arranged by one team in Kathmandu.",
+    "tours": "Tours",
+    "services": "Services",
+    "company": "Company",
+    "contact": "Contact",
+    "photoCredits": "Photo credits",
+    "rights": "© {year} {name} All rights reserved."
+  },
+  "NotFound": {
+    "title": "This trail ends here",
+    "body": "The page has moved or never existed. Go back to the start, or look through our tours.",
+    "home": "Go to the home page",
+    "tours": "See tours"
+  }
+}

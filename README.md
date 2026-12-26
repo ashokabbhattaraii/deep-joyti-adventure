@@ -103,3 +103,4 @@ parent becomes a scroll container and the animation stops tracking the page.
 Keep keys in environment variables, and never prefix a secret with
 `NEXT_PUBLIC_`: those are sent to the browser.
 # deep-joyti-adventure
+# deep-joyti-adventure

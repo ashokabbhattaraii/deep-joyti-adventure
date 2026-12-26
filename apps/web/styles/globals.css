@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css" layer(base);
+@import "@repo/ui/styles.css";
+@import "./fonts.css";
+@import "./header.css";
+@import "./motion.css";
+@import "./journey.css";

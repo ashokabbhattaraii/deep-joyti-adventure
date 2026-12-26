@@ -1,0 +1,86 @@
+/*
+ * Hover effects. One rule ties them together: light runs from left to right,
+ * the way the lamp light runs along headings. All of them wait for a real
+ * pointer, so a tap on a phone never leaves an element stuck in hover.
+ *
+ * Inside a `group`, they answer to the whole card.
+ */
+
+/*
+ * A warm glow follows the pointer over a photo. The element needs a position
+ * and clipped overflow. <PointerLight> supplies the coordinates.
+ */
+@utility lamp-light {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      circle 17rem at var(--lamp-x, 50%) var(--lamp-y, 45%),
+      color-mix(in srgb, var(--accent) 78%, transparent),
+      transparent
+    );
+    mix-blend-mode: soft-light;
+    opacity: 0;
+    transition: opacity 350ms ease-out;
+  }
+
+  @media (hover: hover) {
+    &:hover::after,
+    .group:hover &::after {
+      opacity: 1;
+    }
+  }
+}
+
+/* The photo under it moves closer. Uses `scale`, so scroll effects still run. */
+@utility photo-zoom {
+  transition: scale 900ms var(--ease-out-soft);
+
+  @media (hover: hover) {
+    .group:hover & {
+      scale: 1.06;
+    }
+  }
+}
+
+/* An underline drawn from left to right, also across several lines. */
+@utility link-line {
+  background: linear-gradient(var(--primary), var(--primary)) 0 100% / 0 2px
+    no-repeat;
+  transition: background-size 380ms var(--ease-out-soft);
+
+  @media (hover: hover) {
+    &:hover,
+    .group:hover & {
+      background-size: 100% 2px;
+    }
+  }
+}
+
+/* Fills a control from left to right with `--fill`. */
+@utility hover-fill {
+  background-image: linear-gradient(var(--fill), var(--fill));
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+
+  @media (hover: hover) {
+    &:hover {
+      background-size: 101% 100%;
+    }
+  }
+}
+
+/* Points at one item of a list by letting the others step back. */
+@utility dim-siblings {
+  & > * {
+    transition: opacity 300ms ease-out;
+  }
+
+  @media (hover: hover) {
+    &:has(> :hover) > :not(:hover) {
+      opacity: 0.45;
+    }
+  }
+}

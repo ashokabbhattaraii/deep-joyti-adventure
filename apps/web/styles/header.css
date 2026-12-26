@@ -1,0 +1,74 @@
+/*
+ * Header states
+ *   over a photo hero, at the top : transparent, white text
+ *   scrolled, or no photo hero    : solid surface, ink text
+ *   scrolled                      : contact bar slides out of view
+ */
+@layer components {
+  .site-header {
+    --header-ink: var(--ink);
+    --header-line: var(--line);
+    --contact-bar-height: 2.5rem;
+
+    color: var(--header-ink);
+    transition: transform 320ms var(--ease-out-soft);
+  }
+
+  .site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    transition: opacity 240ms ease-out;
+  }
+
+  .site-header[data-scrolled="true"] {
+    transform: translateY(calc(var(--contact-bar-height) * -1));
+  }
+
+  /* How far down the page the reader is, as a line of light. */
+  .site-header::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--primary);
+    transform-origin: left;
+    --scroll-subject: ":root";
+    --scroll-range: contain 0% contain 100%;
+    animation: header-progress linear both var(--play-travel);
+    animation-timeline: scroll(root);
+  }
+
+  /* Hidden contact links must not stay reachable by keyboard. */
+  .site-header .contact-bar {
+    height: var(--contact-bar-height);
+    transition: visibility 320ms;
+  }
+
+  .site-header[data-scrolled="true"] .contact-bar {
+    visibility: hidden;
+  }
+
+  html:has([data-photo-hero]) .site-header[data-scrolled="false"] {
+    --header-ink: #ffffff;
+    --header-line: rgb(255 255 255 / 0.28);
+  }
+
+  html:has([data-photo-hero]) .site-header[data-scrolled="false"]::before {
+    opacity: 0;
+  }
+
+  /* Pages without a photo hero start below the fixed header. */
+  html:not(:has([data-photo-hero])) main {
+    padding-top: 7.5rem;
+  }
+}
+
+@keyframes header-progress {
+  from {
+    transform: scaleX(0);
+  }
+}

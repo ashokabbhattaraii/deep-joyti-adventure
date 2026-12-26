@@ -1,0 +1,57 @@
+@layer base {
+  html {
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-body-family);
+    font-size: 1rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* The page behind an open dialog stays where it is. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  /* Devanagari vowel signs sit above and below the line, so give them room. */
+  :lang(ne) {
+    --text-display--line-height: 1.25;
+    --text-title--line-height: 1.35;
+    --text-heading--line-height: 1.45;
+    --text-display--letter-spacing: 0;
+    --text-title--letter-spacing: 0;
+    --text-heading--letter-spacing: 0;
+    line-height: 1.8;
+  }
+
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+}

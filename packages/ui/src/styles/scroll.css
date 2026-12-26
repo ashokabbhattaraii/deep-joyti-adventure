@@ -1,0 +1,259 @@
+/*
+ * Scroll motion. Every effect here is tied to the scroll position, so it
+ * follows the finger or wheel exactly, forwards and backwards. It is always
+ * on, for every visitor.
+ *
+ * Current browsers run it from this CSS alone. Older ones leave the animations
+ * paused, and scroll-driver.ts moves them. Both read the same two properties:
+ *   --scroll-range    the stretch of scroll that plays the effect. Sums may
+ *                     use only + and *, so write `+ -20%` for a subtraction.
+ *   --scroll-subject  a selector for the ancestor to follow, where that is not
+ *                     the element itself.
+ *
+ * Two rules when using the effects:
+ *   1. Clip parents with `overflow-clip`, not `overflow-hidden`. A hidden
+ *      parent becomes a scroll container and the effect would track that.
+ *   2. Inside a sideways scroller, put `scroll-scene` on the outer element and
+ *      the `scene-*` version of an effect on the children.
+ */
+@property --scroll-range {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --scroll-subject {
+  syntax: "*";
+  inherits: false;
+}
+
+/*
+ * How an animation keeps time. Until the driver has loaded, older browsers
+ * show effects that bring something in as finished, and others at their start.
+ */
+:root {
+  --play-entrance: 1s -1s paused;
+  --play-travel: 1s paused;
+
+  @supports (animation-timeline: view()) {
+    --play-entrance: running;
+    --play-travel: running;
+  }
+}
+
+/* Names the element's passage through the viewport for its descendants. */
+@utility scroll-scene {
+  view-timeline: --scene block 0px;
+}
+
+/*
+ * Lamp light runs along a heading as it comes into view. Belongs on an inline
+ * element: the background then continues from line to line, like reading.
+ */
+@utility scroll-light {
+  @media (forced-colors: none) {
+    --scroll-range: entry 40% cover 38%;
+    background-image: linear-gradient(
+      90deg,
+      currentColor 46%,
+      var(--primary) 50%,
+      color-mix(in srgb, currentColor 26%, transparent) 54%
+    );
+    background-size: 220% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: scroll-light linear both var(--play-entrance);
+    animation-timeline: view(0px);
+    animation-range: var(--scroll-range);
+  }
+}
+
+/* A photo moves a little slower than its frame, as if seen through it. */
+@utility scroll-drift {
+  --scroll-range: cover 0% cover 100%;
+  animation: scroll-drift linear both var(--play-travel);
+  animation-timeline: view(0px);
+  animation-range: var(--scroll-range);
+  will-change: transform;
+}
+
+/* The photo of a page header falls behind while the text leaves. */
+@utility scroll-recede {
+  --scroll-range: exit 0% exit 100%;
+  animation: scroll-recede linear both var(--play-travel);
+  animation-timeline: view(0px);
+  animation-range: var(--scroll-range);
+  will-change: transform;
+}
+
+/* Settles upwards. `--order` lets neighbours arrive one after the other. */
+@utility scroll-rise {
+  --scroll-range: entry calc(var(--order, 0) * 14%) cover
+    calc(26% + var(--order, 0) * 5%);
+  animation: scroll-rise var(--ease-out-soft) both var(--play-entrance);
+  animation-timeline: view(0px);
+  animation-range: var(--scroll-range);
+}
+
+/* A photo opens from its centre to its full frame. */
+@utility scroll-unfold {
+  --scroll-range: entry 5% cover 38%;
+  animation: scroll-unfold var(--ease-out-soft) both var(--play-entrance);
+  animation-timeline: view(0px);
+  animation-range: var(--scroll-range);
+}
+
+/* Glides in from the side it is given: `--from: 6rem` or `--from: -6rem`. */
+@utility scroll-arrive {
+  --scroll-range: entry 0% cover 36%;
+  animation: scroll-arrive var(--ease-out-soft) both var(--play-entrance);
+  animation-timeline: view(0px);
+  animation-range: var(--scroll-range);
+}
+
+/* Rules and connecting lines are drawn as the reader passes them. */
+@utility scroll-draw-x {
+  --scroll-range: entry 60% cover 42%;
+  transform-origin: left;
+  animation: scroll-draw-x linear both var(--play-entrance);
+  animation-timeline: view(0px);
+  animation-range: var(--scroll-range);
+}
+
+@utility scroll-draw-y {
+  --scroll-range: cover 22% cover 62%;
+  transform-origin: top;
+  animation: scroll-draw-y linear both var(--play-entrance);
+  animation-timeline: view(0px);
+  animation-range: var(--scroll-range);
+}
+
+/* A wide strip slides sideways: `--slide: -12%` or `--slide: 12%`. */
+@utility scene-slide {
+  --scroll-subject: ".scroll-scene";
+  --scroll-range: cover 0% cover 100%;
+  animation: scene-slide linear both var(--play-travel);
+  animation-timeline: --scene;
+  animation-range: var(--scroll-range);
+  will-change: transform;
+}
+
+/*
+ * Rises out of the ground, for columns that stand on one line. The scene
+ * must hide its vertical overflow.
+ */
+@utility scene-rise {
+  --scroll-subject: ".scroll-scene";
+  --scroll-range: entry calc(var(--order, 0) * 5%) entry
+    calc(66% + var(--order, 0) * 6%);
+  animation: scene-rise var(--ease-out-soft) both var(--play-entrance);
+  animation-timeline: --scene;
+  animation-range: var(--scroll-range);
+}
+
+/* Draws an SVG line. The path needs pathLength="1". */
+@utility scene-stroke {
+  --scroll-subject: ".scroll-scene";
+  --scroll-range: entry 45% contain 45%;
+  stroke-dasharray: 1;
+  animation: scene-stroke linear both var(--play-entrance);
+  animation-timeline: --scene;
+  animation-range: var(--scroll-range);
+}
+
+/* Uncovers from left to right, in step with `scene-stroke`. */
+@utility scene-wipe {
+  --scroll-subject: ".scroll-scene";
+  --scroll-range: entry 45% contain 45%;
+  animation: scene-wipe linear both var(--play-entrance);
+  animation-timeline: --scene;
+  animation-range: var(--scroll-range);
+}
+
+@keyframes scroll-light {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes scroll-drift {
+  from {
+    transform: translate3d(0, -6%, 0) scale(1.14);
+  }
+  to {
+    transform: translate3d(0, 6%, 0) scale(1.14);
+  }
+}
+
+@keyframes scroll-recede {
+  to {
+    transform: translate3d(0, 22%, 0) scale(1.08);
+  }
+}
+
+@keyframes scroll-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4.5rem, 0);
+  }
+}
+
+@keyframes scroll-unfold {
+  from {
+    clip-path: inset(16% 9% 16% 9% round 1.5rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0.25rem);
+  }
+}
+
+@keyframes scroll-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--from, 5rem), 0, 0);
+  }
+}
+
+@keyframes scroll-draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes scroll-draw-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes scene-slide {
+  to {
+    transform: translate3d(var(--slide, -12%), 0, 0);
+  }
+}
+
+@keyframes scene-rise {
+  from {
+    transform: translate3d(0, 62%, 0);
+  }
+}
+
+@keyframes scene-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes scene-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}

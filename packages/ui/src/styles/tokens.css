@@ -1,0 +1,100 @@
+/*
+ * Design tokens: the ONLY place raw colour values live.
+ *
+ * To rebrand, change the palette block. To retune light or dark mode, change
+ * the matching role block. Components only ever use roles (bg-surface,
+ * text-ink, bg-primary ...), so nothing else has to change.
+ */
+
+/* 1. Palette: sampled from the Deep Jyoti logo */
+:root {
+  --brand-flame: #f5922f;
+  --brand-amber: #fec049;
+  --brand-copper: #d87335;
+  --brand-ember: #a3470d;
+  --brand-slate: #4b585e;
+  --brand-charcoal: #2a3136;
+  --brand-night: #1b2125;
+  --brand-mist: #f5f7f8;
+  --brand-white: #ffffff;
+
+  /* WhatsApp green, darkened until white icons pass contrast. */
+  --whatsapp: #0f7a43;
+}
+
+/* 2. Roles: light theme */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --surface: var(--brand-white);
+  --surface-muted: var(--brand-mist);
+  --surface-raised: var(--brand-white);
+  --surface-strong: var(--brand-charcoal);
+
+  --ink: var(--brand-charcoal);
+  --ink-muted: #5a666c;
+  --ink-on-strong: #ffffff;
+  --ink-muted-on-strong: #c3ccd1;
+
+  --line: #dde2e5;
+  --line-strong: #869299;
+
+  --primary: var(--brand-flame);
+  --primary-hover: #ffa84d;
+  --on-primary: #21180d;
+  --primary-ink: var(--brand-ember);
+
+  --accent: var(--brand-amber);
+  --accent-hover: #ffcf73;
+  --on-accent: #21180d;
+  --accent-ink: #b0521a;
+  --accent-soft: #fff1dc;
+
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --success: #11683f;
+  --success-soft: #e5f5ec;
+  --notice: var(--brand-slate);
+  --notice-soft: #e9edef;
+
+  --focus: var(--brand-ember);
+}
+
+/* 3. Roles: dark theme */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface: var(--brand-night);
+  --surface-muted: #21282d;
+  --surface-raised: #2a3238;
+  --surface-strong: #12171a;
+
+  --ink: #eef1f2;
+  --ink-muted: #aab5ba;
+  --ink-on-strong: #ffffff;
+  --ink-muted-on-strong: #aab5ba;
+
+  --line: #38434a;
+  --line-strong: #75848c;
+
+  --primary: var(--brand-flame);
+  --primary-hover: #ffa84d;
+  --on-primary: #21180d;
+  --primary-ink: #ffb566;
+
+  --accent: var(--brand-amber);
+  --accent-hover: #ffcf73;
+  --on-accent: #21180d;
+  --accent-ink: #ffb566;
+  --accent-soft: #42301b;
+
+  --danger: #ff9c92;
+  --danger-soft: #3d2022;
+  --success: #7fdcab;
+  --success-soft: #17372a;
+  --notice: #c3ccd1;
+  --notice-soft: #333e44;
+
+  --focus: var(--brand-amber);
+}

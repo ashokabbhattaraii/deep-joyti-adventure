@@ -3,7 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
-    "./*": "./src/*.tsx"
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles/index.css",
+    "./scroll-driver": "./src/scroll-driver.ts",
+    "./*": "./src/components/*.tsx"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
@@ -20,7 +23,14 @@
     "typescript": "7.0.2"
   },
   "dependencies": {
+    "class-variance-authority": "0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "1.96.0",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
-  }
+    "react-dom": "19.2.8",
+    "tailwind-merge": "3.7.3"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ]
 }

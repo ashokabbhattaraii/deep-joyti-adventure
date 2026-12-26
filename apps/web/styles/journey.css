@@ -1,0 +1,205 @@
+/*
+ * <RoadJourney>. The track is tall, the stage inside it stays put, and the
+ * time the stage is held drives every part at once. One `--u` is 1% of the
+ * height of the scene. The keyframes come from lib/journey.ts, and
+ * packages/ui/src/styles/scroll.css explains the --scroll-* properties.
+ */
+@property --altitude {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@layer components {
+  .journey-track {
+    height: calc(100svh * (1 + var(--travel) / 100 * 0.95));
+    view-timeline: --journey block 0px;
+  }
+
+  .journey-stage {
+    --u: 1cqh;
+    --road-side: 50cqw;
+    --header-height: 5rem;
+
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    container-type: size;
+    overflow: clip;
+  }
+
+  .journey-photos,
+  .journey-ridge,
+  .journey-world,
+  .journey-vehicle,
+  .journey-stop,
+  .journey-altitude::before,
+  .journey-coach-wheel,
+  .journey-four-wheel-wheel {
+    --scroll-subject: ".journey-track";
+    --scroll-range: contain 0% contain 100%;
+    animation: linear both var(--play-travel);
+    animation-timeline: --journey;
+    animation-range: var(--scroll-range);
+  }
+
+  .journey-photos {
+    --blend: calc(var(--u) * 22);
+
+    position: absolute;
+    top: var(--header-height);
+    left: 0;
+    display: flex;
+    width: calc(4 * max(100cqw, var(--u) * 118));
+    height: calc(var(--u) * 82 - var(--header-height));
+    animation-name: journey-photos;
+  }
+
+  /* Each photo fades into the one before it, like one long view. */
+  .journey-photos > * {
+    flex: 1 0 25%;
+  }
+
+  .journey-photos > * + * {
+    flex-basis: calc(25% + var(--blend));
+    margin-left: calc(var(--blend) * -1);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--blend));
+  }
+
+  .journey-ridge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(var(--u) * 480);
+    max-width: none;
+    height: calc(var(--u) * 100);
+    fill: color-mix(in srgb, var(--surface) 58%, transparent);
+    animation-name: journey-ridge;
+  }
+
+  .journey-world {
+    position: absolute;
+    top: 0;
+    left: var(--road-side);
+    animation-name: journey-camera;
+  }
+
+  .journey-scenery {
+    width: calc(var(--u) * var(--width));
+    max-width: none;
+    height: calc(var(--u) * 100);
+    overflow: visible;
+  }
+
+  .journey-stop {
+    --scroll-range: contain calc(var(--at) * 100% + -20%) contain
+      calc(var(--at) * 100% + 20%);
+
+    position: absolute;
+    top: calc(var(--u) * (var(--y) + 5.5));
+    left: calc(var(--u) * var(--x));
+    width: min(calc(var(--u) * 46), 100cqw - 3rem);
+    translate: -50%;
+    animation-name: journey-stop;
+  }
+
+  .journey-vehicle {
+    position: absolute;
+    top: calc(var(--u) * var(--height) * -1);
+    left: calc(var(--road-side) - var(--u) * var(--axle));
+    width: calc(var(--u) * var(--width));
+    max-width: none;
+    height: calc(var(--u) * var(--height));
+    overflow: visible;
+    transform-origin: calc(var(--u) * var(--axle)) 100%;
+    will-change: transform;
+  }
+
+  .journey-coach {
+    animation-name: journey-coach;
+  }
+
+  .journey-four-wheel {
+    animation-name: journey-four-wheel;
+  }
+
+  .journey-coach-wheel {
+    animation-name: journey-coach-wheel;
+  }
+
+  .journey-four-wheel-wheel {
+    animation-name: journey-four-wheel-wheel;
+  }
+
+  .journey-altimeter {
+    position: absolute;
+    top: calc(var(--header-height) + 1.5rem);
+    left: max(1.25rem, (100cqw - 80rem) / 2);
+    padding: 0.75rem 1.25rem;
+    border-radius: var(--radius-panel);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+  }
+
+  .journey-altitude::before {
+    /* Safari animates in fractions, which only calc() rounds for a counter. */
+    counter-reset: altitude calc(var(--altitude));
+    content: counter(altitude);
+    font-variant-numeric: lining-nums tabular-nums;
+    animation-name: journey-altitude;
+  }
+
+  .journey-altitude:lang(ne)::before {
+    content: counter(altitude, devanagari);
+  }
+
+  @media (min-width: 64rem) {
+    .journey-stage {
+      --road-side: 38cqw;
+    }
+  }
+
+  /* A phone held sideways: a smaller scene leaves room for the text below. */
+  @media (max-height: 34rem) {
+    .journey-stage {
+      --u: 0.84cqh;
+      --road-side: 30cqw;
+    }
+
+    .journey-stop {
+      width: min(20rem, var(--u) * 92);
+    }
+
+    .journey-altimeter {
+      top: calc(var(--header-height) + 0.5rem);
+      right: 1.25rem;
+      left: auto;
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      padding: 0.125rem 0.75rem;
+    }
+  }
+}
+
+@keyframes journey-photos {
+  to {
+    transform: translate3d(calc(100cqw - 100%), 0, 0);
+  }
+}
+
+@keyframes journey-ridge {
+  to {
+    transform: translate3d(calc(var(--u) * -150), 0, 0);
+  }
+}
+
+@keyframes journey-stop {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  38%,
+  62% {
+    opacity: 1;
+  }
+}

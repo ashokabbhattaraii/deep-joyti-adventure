@@ -1,0 +1,30 @@
+import type { GalleryRecord } from "@/types/content";
+import { photos } from "./photos";
+
+export const gallery: GalleryRecord[] = [
+  { id: "indra-jatra", category: "festivals", photo: photos.indraJatra },
+  { id: "ama-dablam", category: "himalaya", photo: photos.amaDablam },
+  { id: "nyatapola", category: "festivals", photo: photos.bhaktapur },
+  { id: "red-panda", category: "wildlife", photo: photos.redPanda },
+  { id: "prayer-wheel", category: "culture", photo: photos.prayerWheel },
+  { id: "annapurna", category: "himalaya", photo: photos.annapurna },
+  { id: "bridge", category: "adventure", photo: photos.bridge },
+  { id: "masked-dancer", category: "festivals", photo: photos.maskedDancer },
+  { id: "gokyo", category: "himalaya", photo: photos.gokyo },
+  { id: "jomsom", category: "culture", photo: photos.jomsom },
+  { id: "rafting", category: "adventure", photo: photos.rafting },
+  { id: "rhino", category: "wildlife", photo: photos.rhino },
+  { id: "window", category: "culture", photo: photos.window },
+  { id: "everest", category: "himalaya", photo: photos.everest },
+  { id: "paragliding", category: "adventure", photo: photos.paragliding },
+  { id: "pottery", category: "culture", photo: photos.pottery },
+  { id: "bisket-jatra", category: "festivals", photo: photos.festival },
+  { id: "rhino-river", category: "wildlife", photo: photos.chitwanRiver },
+  { id: "dhaulagiri", category: "himalaya", photo: photos.dhaulagiri },
+  { id: "boudhanath", category: "culture", photo: photos.boudhanath },
+  { id: "hiking", category: "adventure", photo: photos.hiking },
+  { id: "jeep", category: "vehicles", photo: photos.jeep },
+  { id: "hiace", category: "vehicles", photo: photos.hiace },
+  { id: "minibus", category: "vehicles", photo: photos.minibus },
+  { id: "bus", category: "vehicles", photo: photos.bus },
+];

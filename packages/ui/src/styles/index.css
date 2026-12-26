@@ -1,0 +1,10 @@
+@import "./tokens.css";
+@import "./theme.css";
+@import "./base.css";
+@import "./scroll.css";
+@import "./hover.css";
+
+/* Tailwind skips workspace packages in node_modules, so register this one. */
+@source "../";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
