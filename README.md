@@ -1,159 +1,105 @@
-# Turborepo starter
+# Deep Jyoti Adventure Tours and Travels
 
-This Turborepo starter is maintained by the Turborepo core team.
+Website for a travel agency in Kathmandu: tours, trekking, vehicle rental, hotel
+stays and inquiries, in English and Nepali.
 
-## Using this example
+Built with Next.js, TypeScript, Tailwind CSS and next-intl, in a pnpm and
+Turborepo monorepo.
 
-Run the following command:
+## Run it
 
-```sh
-npx create-turbo@latest
+```bash
+pnpm install
+pnpm --filter web dev
 ```
 
-## What's inside?
+Open http://localhost:3000. The site redirects to `/en` or `/ne`.
 
-This Turborepo includes the following packages/apps:
+| Command            | What it does                        |
+| ------------------ | ----------------------------------- |
+| `pnpm build`       | Production build                    |
+| `pnpm lint`        | ESLint                              |
+| `pnpm check-types` | TypeScript                          |
+| `pnpm format`      | Prettier, with Tailwind class order |
 
-### Apps and Packages
+Copy `apps/web/.env.example` to `apps/web/.env.local` and set
+`NEXT_PUBLIC_SITE_URL` before going live. It is used for canonical links,
+the sitemap and social previews.
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+## Where things are
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+```
+packages/ui/              Reusable components with no travel-specific code
+  src/components/         Button, Field, Section, Heading, Dialog, ...
+  src/styles/tokens.css   Every colour, for the light and dark themes
+  src/styles/theme.css    Tokens exposed as Tailwind utilities
+  src/styles/scroll.css   Scroll animations
+  src/styles/hover.css    Hover effects
+  src/scroll-driver.ts    Runs the scroll animations in older browsers
 
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+apps/web/
+  app/[locale]/           One folder per page. Pages fetch data and arrange
+                          sections; they hold no markup of their own to speak of
+  components/home/        The homepage sections, one file each
+  components/journey/     The road journey: a coach that drives as you scroll
+  components/common/      Shared pieces: photo, price, breadcrumbs, page header
+  components/forms/       The inquiry form and its fields
+  components/layout/      Header, footer, floating WhatsApp button
+  components/<feature>/   tours, destinations, vehicles, hotels, gallery, ...
+  content/                Tours, vehicles, hotels, photos and business details
+  messages/               Interface text: en.json and ne.json
+  lib/catalog.ts          The only file that reads content/
+  lib/inquiries/          Form fields, validation and submission
 ```
 
-Without global `turbo`, use your package manager:
+## Common changes
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
-```
+**Colours.** Edit `packages/ui/src/styles/tokens.css`. The top block holds the
+palette taken from the logo; the blocks below assign it to roles for each theme.
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+**Interface text.** Edit `messages/en.json` and `messages/ne.json`. TypeScript
+reports an error when a key exists in only one of them.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+**Tours, vehicles, hotels.** Edit the files in `content/`. Entries with
+`sample: true` show a "Sample" label; remove it once the details are real.
 
-```sh
-turbo build --filter=docs
-```
+**Phone, email, map, social links.** Edit `content/site.ts`. A social icon
+appears once its URL is filled in.
 
-Without global `turbo`:
+**Photos.** Put the file in `assets/photos/` and add it to `content/photos.ts`.
+The current photos come from Wikimedia Commons and must keep their credit.
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
+**A new inquiry form.** Describe its fields in `lib/inquiries/forms.ts`. The
+form, validation and WhatsApp message are built from that description.
 
-### Develop
+**The road journey.** Edit the stops, altitudes and notes in
+`content/journey.ts`. `lib/journey.ts` draws the road and times the vehicles
+from them, so no CSS needs changing.
 
-To develop all apps and packages, run the following command:
+## Animation
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+The utilities in `scroll.css` tie each effect to the scroll position. Current
+browsers run them from CSS alone. Older ones, such as Safari before iOS 26 and
+Firefox, load `packages/ui/src/scroll-driver.ts`, which reads the same CSS and
+moves the same animations. Lenis smooths the mouse wheel.
 
-```sh
-cd my-turborepo
-turbo dev
-```
+Animations are always on. By the owner's decision the site does not follow the
+device's "Reduce Motion" setting and has no control to stop them.
 
-Without global `turbo`, use your package manager:
+A new effect must set `--scroll-range`, and `--scroll-subject` when it follows
+an ancestor; the comment at the top of `scroll.css` explains both.
 
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
-```
+Clip an animated photo with `overflow-clip`, not `overflow-hidden`: a hidden
+parent becomes a scroll container and the animation stops tracking the page.
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Connecting a database
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+1. Replace the bodies of the functions in `lib/catalog.ts` with queries. Their
+   return types stay the same, so no page or component changes.
+2. Store inquiries in `saveInquiry()` in `lib/inquiries/store.ts` and return
+   `true`. The form then confirms the inquiry instead of asking the visitor to
+   send it by WhatsApp or email.
 
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Keep keys in environment variables, and never prefix a secret with
+`NEXT_PUBLIC_`: those are sent to the browser.
+# deep-joyti-adventure
