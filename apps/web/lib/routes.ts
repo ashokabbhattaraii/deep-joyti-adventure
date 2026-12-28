@@ -5,7 +5,6 @@ export const routes = {
   home: "/",
   about: "/about",
   nepalTours: "/nepal-tours",
-  internationalTours: "/international-tours",
   trekking: "/trekking",
   sightseeing: "/sightseeing",
   corporate: "/corporate-tours",
@@ -35,5 +34,4 @@ export const categoryRoutes: Record<TourCategory, string> = {
   nepal: routes.nepalTours,
   trekking: routes.trekking,
   sightseeing: routes.sightseeing,
-  international: routes.internationalTours,
 };

@@ -1,5 +1,9 @@
 import Image from "next/image";
 import { cn } from "@repo/ui";
+import {
+  getImagePlaceholder,
+  getPhotoFocusStyle,
+} from "@/lib/photo-focus";
 import type { Photo as PhotoData } from "@/types/content";
 
 type PhotoProps = {
@@ -28,9 +32,9 @@ export function Photo({
       fill
       sizes={sizes}
       quality={70}
-      placeholder="blur"
+      placeholder={getImagePlaceholder(photo.src)}
       preload={preload}
-      style={{ objectPosition: photo.focus }}
+      style={getPhotoFocusStyle(photo.focus)}
       className={cn("object-cover", className)}
     />
   );

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Locale } from "@/i18n/config";
+import { apiFetch } from "@/lib/api";
 import type { InquiryType } from "./forms";
 import type { InquiryValues } from "./schema";
 
@@ -15,22 +16,28 @@ export type InquiryRecord = {
 };
 
 /**
- * Saves an inquiry and reports whether it was stored.
- *
- * There is no database yet, so this returns false, and the form asks the
- * visitor to send the inquiry by WhatsApp or email instead. When Supabase is
- * connected, insert the record here, send the two emails and return true. The
- * form then shows "We have your inquiry" with no other change.
+ * Persists an inquiry through the NestJS API into PostgreSQL.
+ * Returns false if the API is unreachable so the form falls back to WhatsApp/email.
  */
 export async function saveInquiry(record: InquiryRecord): Promise<boolean> {
-  void record;
-  return false;
+  try {
+    await apiFetch<InquiryRecord>("/inquiries", {
+      method: "POST",
+      body: JSON.stringify(record),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Lists stored inquiries for the admin dashboard.
- * Returns an empty list until a database (e.g. Supabase) is connected.
+ * Lists stored inquiries from the NestJS API for the admin dashboard.
  */
 export async function listInquiries(): Promise<InquiryRecord[]> {
-  return [];
+  try {
+    return await apiFetch<InquiryRecord[]>("/inquiries", { admin: true });
+  } catch {
+    return [];
+  }
 }

@@ -2,14 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { getApiBaseUrl } from "@/lib/api";
 import {
-  checkLoginRateLimit,
-  clearFailedLogins,
-  isAdminConfigured,
-  recordFailedLogin,
-  verifyAdminCredentials,
-} from "./credentials";
-import { createAdminSession, destroyAdminSession } from "./session";
+  clearAdminSessionCookie,
+  getAdminToken,
+  setAdminSessionCookie,
+} from "./session";
 
 export type LoginState = {
   error: string | null;
@@ -24,13 +22,6 @@ export async function loginAction(
   _prevState: LoginState,
   formData: FormData,
 ): Promise<LoginState> {
-  if (!isAdminConfigured()) {
-    return {
-      error:
-        "Admin authentication is not configured. Set ADMIN_EMAIL, ADMIN_PASSWORD (or ADMIN_PASSWORD_HASH), and ADMIN_SESSION_SECRET (32+ chars).",
-    };
-  }
-
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -42,26 +33,58 @@ export async function loginAction(
     };
   }
 
-  const { email, password } = parsed.data;
-  const rateKey = email.toLowerCase();
-  const rate = checkLoginRateLimit(rateKey);
-  if (!rate.allowed) {
-    return {
-      error: `Too many failed attempts. Try again in ${rate.retryAfterMinutes} minute${rate.retryAfterMinutes === 1 ? "" : "s"}.`,
-    };
+  let token: string | null = null;
+  let errorMessage: string | null = null;
+
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/auth/login`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed.data),
+    });
+
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as {
+        message?: string | string[];
+      } | null;
+      const msg = Array.isArray(body?.message)
+        ? body?.message[0]
+        : body?.message;
+      errorMessage = msg ?? "Invalid email or password.";
+    } else {
+      const data = (await res.json()) as { token?: string };
+      if (!data.token) {
+        errorMessage = "Authentication failed. Please try again.";
+      } else {
+        token = data.token;
+      }
+    }
+  } catch {
+    errorMessage = "Cannot reach the authentication API. Please try again.";
   }
 
-  if (!verifyAdminCredentials(email, password)) {
-    recordFailedLogin(rateKey);
-    return { error: "Invalid email or password." };
+  if (errorMessage || !token) {
+    return { error: errorMessage ?? "Invalid email or password." };
   }
 
-  clearFailedLogins(rateKey);
-  await createAdminSession(email.toLowerCase());
+  await setAdminSessionCookie(token);
   redirect("/admin");
 }
 
 export async function logoutAction(): Promise<void> {
-  await destroyAdminSession();
+  const token = await getAdminToken();
+  if (token) {
+    try {
+      await fetch(`${getApiBaseUrl()}/auth/logout`, {
+        method: "POST",
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // Clear local cookie even if API is unreachable.
+    }
+  }
+  await clearAdminSessionCookie();
   redirect("/admin/login");
 }

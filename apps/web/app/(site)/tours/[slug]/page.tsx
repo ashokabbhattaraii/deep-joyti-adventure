@@ -10,15 +10,13 @@ import { InquirySection } from "@/components/forms/inquiry-section";
 import { TourDetails } from "@/components/tours/tour-details";
 import { TourGrid } from "@/components/tours/tour-grid";
 import { TourSummary } from "@/components/tours/tour-summary";
-import { getRelatedTours, getTour, getTourSlugs } from "@/lib/catalog";
+import { getRelatedTours, getTour } from "@/lib/catalog";
 import { categoryRoutes, routes } from "@/lib/routes";
-import { createMetadata, tourJsonLd } from "@/lib/seo";
+import { breadcrumbJsonLd, createMetadata, tourJsonLd } from "@/lib/seo";
 
 type TourPageProps = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return getTourSlugs().map((slug) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -48,6 +46,16 @@ export default async function TourPage({ params }: TourPageProps) {
   return (
     <>
       <JsonLd data={tourJsonLd(tour)} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Home", path: routes.home },
+          {
+            name: tours(`categories.${tour.category}`),
+            path: categoryRoutes[tour.category],
+          },
+          { name: tour.title, path: routes.tour(tour.slug) },
+        ])}
+      />
       <PageHero
         title={tour.title}
         lead={tour.summary}

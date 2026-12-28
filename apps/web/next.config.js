@@ -11,12 +11,25 @@ const nextConfig = {
     // The photos are 1920 px wide, so larger files would only add weight.
     deviceSizes: [480, 640, 828, 1080, 1440, 1920],
     imageSizes: [64, 128, 256, 384],
+    remotePatterns: [
+      { protocol: "https", hostname: "**" },
+      { protocol: "http", hostname: "localhost", port: "4000", pathname: "/media/**" },
+      { protocol: "http", hostname: "127.0.0.1", port: "4000", pathname: "/media/**" },
+    ],
   },
   experimental: {
     optimizePackageImports: ["@repo/ui", "lucide-react"],
   },
   async headers() {
     return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
       {
         source: "/admin/:path*",
         headers: [

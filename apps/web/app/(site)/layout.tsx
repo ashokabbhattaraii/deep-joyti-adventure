@@ -13,6 +13,8 @@ import { SmoothScroll } from "@/components/layout/smooth-scroll";
 import { pickClientMessages } from "@/lib/client-messages";
 import { businessJsonLd } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Meta");
   return {

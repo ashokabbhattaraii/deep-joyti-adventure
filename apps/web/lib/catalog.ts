@@ -1,21 +1,90 @@
 import "server-only";
 import { getLocale } from "next-intl/server";
-import { activities } from "@/content/activities";
-import { destinations } from "@/content/destinations";
-import { gallery } from "@/content/gallery";
-import { hotels } from "@/content/hotels";
-import { photos, type PhotoKey } from "@/content/photos";
-import { testimonials } from "@/content/testimonials";
-import { tours } from "@/content/tours";
-import { vehicles } from "@/content/vehicles";
-import type { DestinationSlug, TourCategory } from "@/types/content";
+import type {
+  ActivityRecord,
+  DestinationRecord,
+  DestinationSlug,
+  GalleryRecord,
+  HotelRecord,
+  PhotoRecord,
+  TestimonialRecord,
+  TourCategory,
+  TourRecord,
+  VehicleRecord,
+} from "@/types/content";
+import { apiFetch, apiFetchOrNull, resolveApiPhoto, type ApiPhoto } from "./api";
 import { localize } from "./localize";
 
 /*
- * The only door between pages and stored content. Pages never import from
- * content/ directly, so moving to Supabase means rewriting these functions
- * and nothing else. All are async already for that reason.
+ * The only door between pages and stored content. Every read hits the live
+ * NestJS API so updates in PostgreSQL appear immediately on the public site.
  */
+
+export type ApiDestination = Omit<DestinationRecord, "photo" | "gallery"> & {
+  photoKey: string;
+  galleryKeys: string[];
+  photo: ApiPhoto;
+  gallery: ApiPhoto[];
+};
+
+export type ApiTour = Omit<TourRecord, "photo" | "gallery"> & {
+  photoKey: string;
+  galleryKeys: string[];
+  photo: ApiPhoto;
+  gallery: ApiPhoto[];
+};
+
+export type ApiVehicle = Omit<VehicleRecord, "photo"> & {
+  photoKey: string;
+  photo: ApiPhoto;
+};
+
+export type ApiHotel = Omit<HotelRecord, "photo"> & {
+  photoKey: string;
+  photo: ApiPhoto;
+};
+
+export type ApiActivity = Omit<ActivityRecord, "photo"> & {
+  photoKey: string;
+  photo: ApiPhoto;
+};
+
+export type ApiGalleryItem = Omit<GalleryRecord, "photo"> & {
+  photoKey: string;
+  photo: ApiPhoto;
+};
+
+export function mapDestination(d: ApiDestination): DestinationRecord {
+  return {
+    ...d,
+    photo: resolveApiPhoto(d.photo),
+    gallery: d.gallery.map(resolveApiPhoto),
+  };
+}
+
+export function mapTour(t: ApiTour): TourRecord {
+  return {
+    ...t,
+    photo: resolveApiPhoto(t.photo),
+    gallery: t.gallery.map(resolveApiPhoto),
+  };
+}
+
+export function mapVehicle(v: ApiVehicle): VehicleRecord {
+  return { ...v, photo: resolveApiPhoto(v.photo) };
+}
+
+export function mapHotel(h: ApiHotel): HotelRecord {
+  return { ...h, photo: resolveApiPhoto(h.photo) };
+}
+
+export function mapActivity(a: ApiActivity): ActivityRecord {
+  return { ...a, photo: resolveApiPhoto(a.photo) };
+}
+
+export function mapGalleryItem(g: ApiGalleryItem): GalleryRecord {
+  return { ...g, photo: resolveApiPhoto(g.photo) };
+}
 
 type TourFilter = {
   category?: TourCategory;
@@ -24,77 +93,132 @@ type TourFilter = {
 };
 
 export async function getTours(filter: TourFilter = {}) {
-  const locale = await getLocale();
-  const matches = tours.filter(
-    (tour) =>
-      (!filter.category || tour.category === filter.category) &&
-      (!filter.destination || tour.destinations.includes(filter.destination)) &&
-      (filter.featured === undefined || tour.featured === filter.featured),
-  );
-  return localize(matches, locale);
+  const params = new URLSearchParams();
+  if (filter.category) params.set("category", filter.category);
+  if (filter.destination) params.set("destination", filter.destination);
+  if (filter.featured !== undefined) {
+    params.set("featured", String(filter.featured));
+  }
+  const qs = params.toString();
+  const [locale, items] = await Promise.all([
+    getLocale(),
+    apiFetch<ApiTour[]>(`/tours${qs ? `?${qs}` : ""}`),
+  ]);
+  return localize(items.map(mapTour), locale);
 }
 
 export async function getTour(slug: string) {
-  const tour = tours.find((item) => item.slug === slug);
-  return tour ? localize(tour, await getLocale()) : null;
+  const [locale, item] = await Promise.all([
+    getLocale(),
+    apiFetchOrNull<ApiTour>(`/tours/${encodeURIComponent(slug)}`),
+  ]);
+  return item ? localize(mapTour(item), locale) : null;
 }
 
 export async function getRelatedTours(slug: string, limit = 3) {
-  const current = tours.find((tour) => tour.slug === slug);
-  if (!current) return [];
-
-  const others = tours.filter((tour) => tour.slug !== slug);
-  const sameCategory = others.filter(
-    ({ category }) => category === current.category,
-  );
-  const rest = others.filter(({ category }) => category !== current.category);
-  return localize(
-    [...sameCategory, ...rest].slice(0, limit),
-    await getLocale(),
-  );
+  const [locale, items] = await Promise.all([
+    getLocale(),
+    apiFetch<ApiTour[]>(
+      `/tours/${encodeURIComponent(slug)}/related?limit=${limit}`,
+    ),
+  ]);
+  return localize(items.map(mapTour), locale);
 }
 
-export function getTourSlugs() {
-  return tours.map(({ slug }) => slug);
+export async function getTourSlugs(): Promise<string[]> {
+  const items = await apiFetch<ApiTour[]>("/tours");
+  return items.map(({ slug }) => slug);
 }
 
 export async function getDestinations() {
-  return localize(destinations, await getLocale());
+  const [locale, items] = await Promise.all([
+    getLocale(),
+    apiFetch<ApiDestination[]>("/destinations"),
+  ]);
+  return localize(items.map(mapDestination), locale);
 }
 
-export function getDestinationSlugs() {
-  return destinations.map(({ slug }) => slug);
+export async function getDestinationSlugs(): Promise<string[]> {
+  const items = await apiFetch<ApiDestination[]>("/destinations");
+  return items.map(({ slug }) => slug);
 }
 
 export async function getDestination(slug: string) {
-  const destination = destinations.find((item) => item.slug === slug);
-  return destination ? localize(destination, await getLocale()) : null;
+  const [locale, item] = await Promise.all([
+    getLocale(),
+    apiFetchOrNull<ApiDestination>(
+      `/destinations/${encodeURIComponent(slug)}`,
+    ),
+  ]);
+  return item ? localize(mapDestination(item), locale) : null;
 }
 
 export async function getVehicles() {
-  return localize(vehicles, await getLocale());
+  const [locale, items] = await Promise.all([
+    getLocale(),
+    apiFetch<ApiVehicle[]>("/vehicles"),
+  ]);
+  return localize(items.map(mapVehicle), locale);
 }
 
 export async function getHotels() {
-  return localize(hotels, await getLocale());
+  const [locale, items] = await Promise.all([
+    getLocale(),
+    apiFetch<ApiHotel[]>("/hotels"),
+  ]);
+  return localize(items.map(mapHotel), locale);
 }
 
 export async function getActivities() {
-  return localize(activities, await getLocale());
+  const [locale, items] = await Promise.all([
+    getLocale(),
+    apiFetch<ApiActivity[]>("/activities"),
+  ]);
+  return localize(items.map(mapActivity), locale);
+}
+
+export type ApiCategory = {
+  id: string;
+  name: string;
+  sortOrder: number;
+  itemCount: number;
+};
+
+export async function getCategories(
+  scope: "gallery" | "tours",
+): Promise<ApiCategory[]> {
+  return apiFetch<ApiCategory[]>(`/categories?scope=${scope}`);
 }
 
 export async function getGallery() {
-  return localize(gallery, await getLocale());
+  const [locale, items] = await Promise.all([
+    getLocale(),
+    apiFetch<ApiGalleryItem[]>("/gallery"),
+  ]);
+  return localize(items.map(mapGalleryItem), locale);
 }
 
 export async function getTestimonials() {
-  return localize(testimonials, await getLocale());
+  const [locale, items] = await Promise.all([
+    getLocale(),
+    apiFetch<TestimonialRecord[]>("/testimonials"),
+  ]);
+  return localize(items, locale);
 }
 
-export async function getPhoto(key: PhotoKey) {
-  return localize(photos[key], await getLocale());
+export async function getPhoto(key: string) {
+  const [locale, item] = await Promise.all([
+    getLocale(),
+    apiFetch<ApiPhoto>(`/photos/${encodeURIComponent(key)}`),
+  ]);
+  return localize(resolveApiPhoto(item), locale);
 }
 
 export async function getAllPhotos() {
-  return localize(Object.values(photos), await getLocale());
+  const [locale, items] = await Promise.all([
+    getLocale(),
+    apiFetch<ApiPhoto[]>("/photos"),
+  ]);
+  const records: PhotoRecord[] = items.map(resolveApiPhoto);
+  return localize(records, locale);
 }

@@ -6,25 +6,61 @@ import { Dialog, IconButton, cn } from "@repo/ui";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import { Photo } from "@/components/common/photo";
-import type { GalleryCategory, GalleryItem } from "@/types/content";
+import { getImagePlaceholder } from "@/lib/photo-focus";
+import type { GalleryItem } from "@/types/content";
 
-type Filter = GalleryCategory | "all";
+export type GalleryCategoryOption = {
+  id: string;
+  name: string;
+  sortOrder: number;
+  itemCount: number;
+};
 
-export function GalleryBrowser({ items }: { items: GalleryItem[] }) {
+export function GalleryBrowser({
+  items,
+  categories,
+}: {
+  items: GalleryItem[];
+  categories?: GalleryCategoryOption[];
+}) {
   const t = useTranslations("Gallery");
   const common = useTranslations("Common");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<string>("all");
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const filters: Filter[] = [
-    "all",
-    ...new Set(items.map(({ category }) => category)),
-  ];
+  const usedCategoryIds = new Set<string>(items.map(({ category }) => category));
+  const categoryNameMap = new Map<string, string>();
+
+  let orderedCategoryIds: string[];
+  if (categories && categories.length > 0) {
+    for (const cat of categories) categoryNameMap.set(cat.id, cat.name);
+    orderedCategoryIds = categories
+      .map((cat) => cat.id)
+      .filter((id) => usedCategoryIds.has(id));
+    for (const id of usedCategoryIds) {
+      if (!orderedCategoryIds.includes(id)) orderedCategoryIds.push(id);
+    }
+  } else {
+    orderedCategoryIds = [...usedCategoryIds];
+  }
+
+  const filters: string[] = ["all", ...orderedCategoryIds];
   const shown = items.filter(
     ({ category }) => filter === "all" || category === filter,
   );
   const openIndex = shown.findIndex(({ id }) => id === openId);
   const open = shown[openIndex];
+
+  function labelFor(id: string): string {
+    if (id === "all") return t("all");
+    const customName = categoryNameMap.get(id);
+    if (customName) return customName;
+    try {
+      return t(`categories.${id}` as never);
+    } catch {
+      return id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ");
+    }
+  }
 
   function step(offset: number) {
     const next = shown[(openIndex + offset + shown.length) % shown.length];
@@ -45,13 +81,13 @@ export function GalleryBrowser({ items }: { items: GalleryItem[] }) {
             aria-pressed={name === filter}
             onClick={() => setFilter(name)}
             className={cn(
-              "min-h-11 rounded-control border px-4 font-semibold transition-colors",
+              "min-h-11 cursor-pointer rounded-control border px-4 font-semibold transition-colors",
               name === filter
                 ? "border-primary bg-primary text-on-primary"
                 : "border-line-strong hover:border-ink",
             )}
           >
-            {name === "all" ? t("all") : t(`categories.${name}`)}
+            {labelFor(name)}
           </button>
         ))}
       </div>
@@ -69,7 +105,7 @@ export function GalleryBrowser({ items }: { items: GalleryItem[] }) {
                 type="button"
                 aria-label={t("open", { alt: photo.alt })}
                 onClick={() => setOpenId(id)}
-                className="group lamp-light relative size-full overflow-clip rounded-media"
+                className="group lamp-light relative size-full cursor-pointer overflow-clip rounded-media"
               >
                 <Photo
                   photo={photo}
@@ -113,7 +149,7 @@ export function GalleryBrowser({ items }: { items: GalleryItem[] }) {
                 fill
                 sizes="100vw"
                 quality={80}
-                placeholder="blur"
+                placeholder={getImagePlaceholder(open.photo.src)}
                 className="object-contain"
               />
             </div>

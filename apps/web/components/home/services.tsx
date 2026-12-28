@@ -17,7 +17,6 @@ export type Service = {
     | "vehicles"
     | "transfers"
     | "hotels"
-    | "internationalTours"
     | "corporate";
   href: string;
   photo: PhotoData;

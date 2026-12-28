@@ -29,7 +29,7 @@ export async function createMetadata({
   const url = absoluteUrl(path);
   const images = photo && [
     {
-      url: photo.src.src,
+      url: absoluteUrl(photo.src.src),
       width: photo.src.width,
       height: photo.src.height,
       alt: photo.alt,
@@ -40,6 +40,17 @@ export async function createMetadata({
     title,
     description,
     alternates: { canonical: url },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
     openGraph: {
       type: "website",
       siteName: site.name,
@@ -87,12 +98,31 @@ export function businessJsonLd() {
     telephone: site.phone,
     email: site.email,
     currenciesAccepted: "NPR",
+    areaServed: {
+      "@type": "Country",
+      name: "Nepal",
+    },
     address: {
       "@type": "PostalAddress",
       addressLocality: "Kathmandu",
+      addressRegion: "Bagmati",
       addressCountry: "NP",
     },
     sameAs: Object.values(site.socials).filter(Boolean),
+  };
+}
+
+export function breadcrumbJsonLd(
+  items: ReadonlyArray<{ name: string; path?: string }>,
+) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      ...(item.path ? { item: absoluteUrl(item.path) } : {}),
+    })),
   };
 }
 
@@ -105,8 +135,9 @@ export function tourJsonLd(tour: Tour) {
     name: tour.title,
     description: tour.summary,
     url,
-    image: new URL(tour.photo.src.src, site.url).toString(),
+    image: absoluteUrl(tour.photo.src.src),
     provider: { "@id": `${site.url}/#business` },
+    touristType: tour.category,
     itinerary: {
       "@type": "ItemList",
       itemListElement: tour.itinerary.map(({ title }, index) => ({
@@ -121,6 +152,7 @@ export function tourJsonLd(tour: Tour) {
           "@type": "Offer",
           price: tour.priceNpr,
           priceCurrency: "NPR",
+          availability: "https://schema.org/InStock",
           url,
         },
       }),
@@ -133,6 +165,10 @@ export function destinationJsonLd(destination: Destination) {
     name: destination.name,
     description: destination.summary,
     url: absoluteUrl(routes.destination(destination.slug)),
-    image: new URL(destination.photo.src.src, site.url).toString(),
+    image: absoluteUrl(destination.photo.src.src),
+    containedInPlace: {
+      "@type": "Country",
+      name: "Nepal",
+    },
   };
 }

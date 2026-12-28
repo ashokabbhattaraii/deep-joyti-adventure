@@ -15,10 +15,6 @@
       "title": "Nepal Tour Packages",
       "description": "Private tours across Kathmandu, Pokhara, Chitwan, Lumbini and Mustang. Filter by destination, length and price."
     },
-    "internationalTours": {
-      "title": "International Tours from Nepal",
-      "description": "Trips from Kathmandu to Bhutan, Tibet, Thailand and India, with flights, hotels and guides arranged for you."
-    },
     "trekking": {
       "title": "Trekking and Hiking in Nepal",
       "description": "Guided treks to Everest Base Camp, Annapurna Base Camp, Langtang and Poon Hill, with day-by-day altitude."
@@ -126,8 +122,6 @@
     "contact": "Contact",
     "nepalTours": "Nepal tours",
     "nepalToursHint": "Culture, wildlife and mountain roads",
-    "internationalTours": "International tours",
-    "internationalToursHint": "Bhutan, Tibet, Thailand, India",
     "trekking": "Trekking and hiking",
     "trekkingHint": "From five days to Everest Base Camp",
     "sightseeing": "Sightseeing tours",
@@ -177,7 +171,6 @@
       "vehicles": "Six sizes, from a car to a 35-seat bus.",
       "transfers": "We follow your flight and meet you outside.",
       "hotels": "Rooms checked and held on your behalf.",
-      "internationalTours": "Trips abroad, starting in Kathmandu.",
       "corporate": "Teams, schools and large families."
     },
     "packages": {
@@ -219,12 +212,6 @@
       "title": "Three cities, three good days",
       "lead": "Short tours with a private car. Start from your hotel, stop where you like.",
       "action": "See sightseeing tours"
-    },
-    "international": {
-      "title": "Beyond Nepal",
-      "lead": "Kathmandu is a short flight from some of Asia's great cities. We arrange the flights, hotels and guides.",
-      "intro": "Fly with us to",
-      "action": "See international tours"
     },
     "hotels": {
       "title": "Somewhere good to sleep",
@@ -296,8 +283,6 @@
   "Tours": {
     "nepalTitle": "Tours in Nepal",
     "nepalLead": "Private journeys through old cities, lakes, jungle and mountain roads.",
-    "internationalTitle": "International tours",
-    "internationalLead": "Leave from Kathmandu with flights, hotels and guides already arranged.",
     "trekkingTitle": "Trekking and hiking",
     "trekkingLead": "Guided walks in the Himalaya, planned around safe altitude gain.",
     "sightseeingTitle": "Sightseeing tours",
@@ -317,8 +302,7 @@
     "categories": {
       "nepal": "Nepal tours",
       "trekking": "Trekking",
-      "sightseeing": "Sightseeing",
-      "international": "International"
+      "sightseeing": "Sightseeing"
     },
     "showAllCategories": "All categories",
     "results": "{count, plural, =0 {No tours} one {# tour} other {# tours}}",

@@ -13,20 +13,21 @@ import { AltitudeSteps } from "@/components/destinations/altitude-steps";
 import { TourGrid } from "@/components/tours/tour-grid";
 import {
   getDestination,
-  getDestinationSlugs,
   getDestinations,
   getTours,
 } from "@/lib/catalog";
 import { routes } from "@/lib/routes";
-import { createMetadata, destinationJsonLd } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  createMetadata,
+  destinationJsonLd,
+} from "@/lib/seo";
 
 type DestinationPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export function generateStaticParams() {
-  return getDestinationSlugs().map((slug) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -60,6 +61,16 @@ export default async function DestinationPage({
   return (
     <>
       <JsonLd data={destinationJsonLd(destination)} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Home", path: routes.home },
+          { name: "Destinations", path: routes.destinations },
+          {
+            name: destination.name,
+            path: routes.destination(destination.slug),
+          },
+        ])}
+      />
       <PageHero
         title={destination.name}
         lead={destination.summary}

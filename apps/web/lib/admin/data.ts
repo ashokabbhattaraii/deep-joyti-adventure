@@ -1,11 +1,14 @@
 import "server-only";
-import { activities } from "@/content/activities";
-import { destinations } from "@/content/destinations";
-import { gallery } from "@/content/gallery";
-import { hotels } from "@/content/hotels";
-import { tours } from "@/content/tours";
-import { vehicles } from "@/content/vehicles";
+import { apiFetch, resolveApiPhoto, type ApiPhoto } from "@/lib/api";
 import { requireAdminSession } from "@/lib/auth/session";
+import type {
+  ApiActivity,
+  ApiDestination,
+  ApiGalleryItem,
+  ApiHotel,
+  ApiTour,
+  ApiVehicle,
+} from "@/lib/catalog";
 import { listInquiries } from "@/lib/inquiries/store";
 
 export type AdminNavCounts = {
@@ -14,6 +17,9 @@ export type AdminNavCounts = {
   tours: number;
   destinations: number;
   fleet: number;
+  activities: number;
+  gallery: number;
+  users: number;
 };
 
 export type AdminSearchItem = {
@@ -25,11 +31,22 @@ export type AdminSearchItem = {
   external?: boolean;
 };
 
+export type AdminUserRow = {
+  id: number;
+  email: string;
+  name: string;
+  role: "admin" | "editor" | "viewer";
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+};
+
 export type AdminTourRow = {
   slug: string;
   title: string;
   place: string;
   summary: string;
+  description: string;
   category: string;
   days: number;
   difficulty: string | null;
@@ -45,6 +62,7 @@ export type AdminTourRow = {
   highlights: string[];
   includedCount: number;
   excludedCount: number;
+  photoKey: string;
 };
 
 export type AdminDestinationRow = {
@@ -56,8 +74,10 @@ export type AdminDestinationRow = {
   bestSeason: string;
   gettingThere: string;
   summary: string;
+  description: string;
   highlights: string[];
   tourCount: number;
+  photoKey: string;
 };
 
 export type AdminVehicleRow = {
@@ -71,6 +91,7 @@ export type AdminVehicleRow = {
   pricePerDayNpr: number | null;
   availability: "onRequest" | "unavailable";
   sample: boolean;
+  photoKey: string;
 };
 
 export type AdminHotelRow = {
@@ -85,6 +106,38 @@ export type AdminHotelRow = {
   checkOut: string;
   pricePerNightNpr: number | null;
   sample: boolean;
+  photoKey: string;
+};
+
+export type AdminActivityRow = {
+  slug: string;
+  name: string;
+  location: string;
+  duration: string;
+  difficulty: string | null;
+  priceNpr: number | null;
+  sample: boolean;
+  summary: string;
+  goodToKnow: string[];
+  photoKey: string;
+};
+
+export type AdminCategoryRow = {
+  id: string;
+  name: string;
+  sortOrder: number;
+  itemCount: number;
+};
+
+export type AdminGalleryRow = {
+  id: string;
+  category: string;
+  photoKey: string;
+  alt: string;
+  url: string | null;
+  previewSrc: string;
+  focus: string | null;
+  creditAuthor: string;
 };
 
 export type AdminInquiryRow = {
@@ -92,23 +145,56 @@ export type AdminInquiryRow = {
   type: string;
   status: string;
   locale: string;
+  values: Record<string, string>;
   createdAt: string;
 };
 
+async function fetchCatalog() {
+  const [tours, destinations, vehicles, hotels, activities, gallery] =
+    await Promise.all([
+      apiFetch<ApiTour[]>("/tours"),
+      apiFetch<ApiDestination[]>("/destinations"),
+      apiFetch<ApiVehicle[]>("/vehicles"),
+      apiFetch<ApiHotel[]>("/hotels"),
+      apiFetch<ApiActivity[]>("/activities"),
+      apiFetch<ApiGalleryItem[]>("/gallery"),
+    ]);
+  return { tours, destinations, vehicles, hotels, activities, gallery };
+}
+
 export async function getAdminNavCounts(): Promise<AdminNavCounts> {
   await requireAdminSession();
-  const inquiries = await listInquiries();
+  const [inquiries, tours, destinations, vehicles, hotels, activities, gallery, users] =
+    await Promise.all([
+      listInquiries(),
+      apiFetch<ApiTour[]>("/tours"),
+      apiFetch<ApiDestination[]>("/destinations"),
+      apiFetch<ApiVehicle[]>("/vehicles"),
+      apiFetch<ApiHotel[]>("/hotels"),
+      apiFetch<ApiActivity[]>("/activities"),
+      apiFetch<ApiGalleryItem[]>("/gallery"),
+      apiFetch<AdminUserRow[]>("/users", { admin: true }).catch(() => []),
+    ]);
   return {
     inquiries: inquiries.length,
     openInquiries: inquiries.filter((i) => i.status === "new").length,
     tours: tours.length,
     destinations: destinations.length,
     fleet: vehicles.length + hotels.length,
+    activities: activities.length,
+    gallery: gallery.length,
+    users: users.length,
   };
 }
 
 export async function getAdminQuickSearch(): Promise<AdminSearchItem[]> {
   await requireAdminSession();
+  const [tours, destinations, vehicles, hotels] = await Promise.all([
+    apiFetch<ApiTour[]>("/tours"),
+    apiFetch<ApiDestination[]>("/destinations"),
+    apiFetch<ApiVehicle[]>("/vehicles"),
+    apiFetch<ApiHotel[]>("/hotels"),
+  ]);
   return [
     ...tours.map((t) => ({
       id: `tour-${t.slug}`,
@@ -141,10 +227,10 @@ export async function getAdminQuickSearch(): Promise<AdminSearchItem[]> {
   ];
 }
 
-/** All admin data readers enforce session verification on the server. */
 export async function getAdminOverview() {
   await requireAdminSession();
-  const inquiries = await listInquiries();
+  const [inquiries, { tours, destinations, vehicles, hotels, activities, gallery }] =
+    await Promise.all([listInquiries(), fetchCatalog()]);
 
   const categoryCounts = tours.reduce(
     (acc, tour) => {
@@ -197,6 +283,17 @@ export async function getAdminOverview() {
   };
 }
 
+export async function getAdminUsers(): Promise<AdminUserRow[]> {
+  await requireAdminSession();
+  return apiFetch<AdminUserRow[]>("/users", { admin: true });
+}
+
+export async function getAdminPhotoKeys(): Promise<string[]> {
+  await requireAdminSession();
+  const photos = await apiFetch<ApiPhoto[]>("/photos");
+  return photos.map((p) => p.key);
+}
+
 export async function getAdminInquiries(): Promise<AdminInquiryRow[]> {
   await requireAdminSession();
   const inquiries = await listInquiries();
@@ -205,17 +302,25 @@ export async function getAdminInquiries(): Promise<AdminInquiryRow[]> {
     type: i.type,
     status: i.status,
     locale: i.locale,
+    values: Object.fromEntries(
+      Object.entries(i.values ?? {}).filter(
+        (entry): entry is [string, string] =>
+          typeof entry[1] === "string" && entry[1].trim().length > 0,
+      ),
+    ),
     createdAt: i.createdAt,
   }));
 }
 
 export async function getAdminTours(): Promise<AdminTourRow[]> {
   await requireAdminSession();
+  const tours = await apiFetch<ApiTour[]>("/tours");
   return tours.map((t) => ({
     slug: t.slug,
     title: t.title.en,
     place: t.place.en,
     summary: t.summary.en,
+    description: t.description.en,
     category: t.category,
     days: t.days,
     difficulty: t.difficulty ?? null,
@@ -231,11 +336,16 @@ export async function getAdminTours(): Promise<AdminTourRow[]> {
     highlights: t.highlights.en,
     includedCount: t.included.en.length,
     excludedCount: t.excluded.en.length,
+    photoKey: t.photoKey,
   }));
 }
 
 export async function getAdminDestinations(): Promise<AdminDestinationRow[]> {
   await requireAdminSession();
+  const [destinations, tours] = await Promise.all([
+    apiFetch<ApiDestination[]>("/destinations"),
+    apiFetch<ApiTour[]>("/tours"),
+  ]);
   return destinations.map((d) => ({
     slug: d.slug,
     name: d.name.en,
@@ -245,8 +355,10 @@ export async function getAdminDestinations(): Promise<AdminDestinationRow[]> {
     bestSeason: d.bestSeason.en,
     gettingThere: d.gettingThere.en,
     summary: d.summary.en,
+    description: d.description.en,
     highlights: d.highlights.en,
     tourCount: tours.filter((t) => t.destinations.includes(d.slug)).length,
+    photoKey: d.photoKey,
   }));
 }
 
@@ -255,6 +367,10 @@ export async function getAdminFleet(): Promise<{
   hotels: AdminHotelRow[];
 }> {
   await requireAdminSession();
+  const [vehicles, hotels] = await Promise.all([
+    apiFetch<ApiVehicle[]>("/vehicles"),
+    apiFetch<ApiHotel[]>("/hotels"),
+  ]);
   return {
     vehicles: vehicles.map((v) => ({
       slug: v.slug,
@@ -267,6 +383,7 @@ export async function getAdminFleet(): Promise<{
       pricePerDayNpr: v.pricePerDayNpr,
       availability: v.availability,
       sample: v.sample,
+      photoKey: v.photoKey,
     })),
     hotels: hotels.map((h) => ({
       slug: h.slug,
@@ -280,6 +397,49 @@ export async function getAdminFleet(): Promise<{
       checkOut: h.checkOut,
       pricePerNightNpr: h.pricePerNightNpr,
       sample: h.sample,
+      photoKey: h.photoKey,
     })),
   };
+}
+
+export async function getAdminActivities(): Promise<AdminActivityRow[]> {
+  await requireAdminSession();
+  const activities = await apiFetch<ApiActivity[]>("/activities");
+  return activities.map((a) => ({
+    slug: a.slug,
+    name: a.name.en,
+    location: a.location.en,
+    duration: a.duration.en,
+    difficulty: a.difficulty ?? null,
+    priceNpr: a.priceNpr,
+    sample: a.sample,
+    summary: a.summary.en,
+    goodToKnow: a.goodToKnow.en,
+    photoKey: a.photoKey,
+  }));
+}
+
+export async function getAdminCategories(
+  scope: "gallery" | "tours",
+): Promise<AdminCategoryRow[]> {
+  await requireAdminSession();
+  return apiFetch<AdminCategoryRow[]>(`/categories?scope=${scope}`);
+}
+
+export async function getAdminGallery(): Promise<AdminGalleryRow[]> {
+  await requireAdminSession();
+  const gallery = await apiFetch<ApiGalleryItem[]>("/gallery");
+  return gallery.map((g) => {
+    const resolved = resolveApiPhoto(g.photo);
+    return {
+      id: g.id,
+      category: g.category,
+      photoKey: g.photoKey,
+      alt: g.photo.alt.en,
+      url: g.photo.url,
+      previewSrc: resolved.src.src,
+      focus: g.photo.focus ?? null,
+      creditAuthor: g.photo.credit.author,
+    };
+  });
 }

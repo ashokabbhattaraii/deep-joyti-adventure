@@ -1,0 +1,220 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  name         String
+  role         String    @default("editor")
+  passwordHash String
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now())
+
+  @@rls
+}
+
+model Session {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  userId    Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@rls
+}
+
+model Photo {
+  id            Int      @id @default(autoincrement())
+  key           String   @unique
+  url           String?
+  alt           Json
+  creditAuthor  String
+  creditLicense String
+  creditUrl     String
+  focus         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now())
+
+  @@rls
+}
+
+model Destination {
+  id            Int      @id @default(autoincrement())
+  slug          String   @unique
+  name          Json
+  region        Json
+  altitude      Int
+  altitudePoint Json
+  bestSeason    Json
+  gettingThere  Json
+  summary       Json
+  description   Json
+  highlights    Json
+  photoKey      String
+  galleryKeys   String[]
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now())
+
+  @@index([sortOrder])
+  @@rls
+}
+
+model Tour {
+  id            Int      @id @default(autoincrement())
+  slug          String   @unique
+  category      String
+  destinations  String[]
+  place         Json
+  title         Json
+  summary       Json
+  description   Json
+  days          Int
+  priceNpr      Int?
+  sample        Boolean  @default(false)
+  featured      Boolean  @default(false)
+  difficulty    String?
+  groupSizeMin  Int      @default(1)
+  groupSizeMax  Int      @default(12)
+  season        Json
+  highlights    Json
+  included      Json
+  excluded      Json
+  itinerary     Json
+  accommodation Json
+  transport     Json
+  photoKey      String
+  galleryKeys   String[]
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now())
+
+  @@index([category, sortOrder])
+  @@index([featured, sortOrder])
+  @@index([sortOrder])
+  @@rls
+}
+
+model Vehicle {
+  id             Int      @id @default(autoincrement())
+  slug           String   @unique
+  name           Json
+  passengers     Int
+  luggage        Int
+  pricePerDayNpr Int?
+  sample         Boolean  @default(false)
+  availability   String   @default("onRequest")
+  description    Json
+  features       Json
+  bestFor        Json
+  photoKey       String
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now())
+
+  @@index([sortOrder])
+  @@rls
+}
+
+model Hotel {
+  id               Int      @id @default(autoincrement())
+  slug             String   @unique
+  name             Json
+  location         Json
+  type             Json
+  rooms            Json
+  amenities        Json
+  pricePerNightNpr Int?
+  sample           Boolean  @default(false)
+  description      Json
+  checkIn          String
+  checkOut         String
+  photoKey         String
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @default(now())
+
+  @@index([sortOrder])
+  @@rls
+}
+
+model Activity {
+  id         Int      @id @default(autoincrement())
+  slug       String   @unique
+  name       Json
+  location   Json
+  duration   Json
+  difficulty String?
+  priceNpr   Int?
+  sample     Boolean  @default(false)
+  summary    Json
+  goodToKnow Json
+  photoKey   String
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now())
+
+  @@index([sortOrder])
+  @@rls
+}
+
+model GalleryItem {
+  id        Int      @id @default(autoincrement())
+  itemId    String   @unique
+  category  String
+  photoKey  String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  @@index([category, sortOrder])
+  @@index([sortOrder])
+  @@rls
+}
+
+model Testimonial {
+  id        Int      @id @default(autoincrement())
+  itemId    String   @unique
+  name      String
+  country   Json
+  trip      Json
+  quote     Json
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  @@index([sortOrder])
+  @@rls
+}
+
+model Inquiry {
+  id        Int      @id @default(autoincrement())
+  reference String   @unique
+  type      String
+  status    String   @default("new")
+  locale    String   @default("en")
+  values    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@rls
+}
+
+model SiteConfig {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @default(now())
+
+  @@rls
+}

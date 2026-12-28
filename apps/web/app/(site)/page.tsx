@@ -5,7 +5,6 @@ import { Destinations } from "@/components/home/destinations";
 import { GalleryPreview } from "@/components/home/gallery-preview";
 import { Hero } from "@/components/home/hero";
 import { Hotels } from "@/components/home/hotels";
-import { International } from "@/components/home/international";
 import { PopularTours } from "@/components/home/popular-tours";
 import { QuickInquiry } from "@/components/home/quick-inquiry";
 import { Services } from "@/components/home/services";
@@ -40,7 +39,6 @@ export default async function HomePage() {
       <TrekPlanner treks={page.treks} />
       <Activities activities={page.activities} />
       <Sightseeing tours={page.sightseeing} />
-      <International tours={page.international} />
       <Hotels hotels={page.hotels} />
       <CustomTour />
       <WhyUs />

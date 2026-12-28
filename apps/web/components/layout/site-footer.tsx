@@ -20,7 +20,6 @@ export function SiteFooter() {
       title: t("Footer.tours"),
       links: [
         { label: t("Nav.nepalTours"), href: routes.nepalTours },
-        { label: t("Nav.internationalTours"), href: routes.internationalTours },
         { label: t("Nav.trekking"), href: routes.trekking },
         { label: t("Nav.sightseeing"), href: routes.sightseeing },
         { label: t("Nav.corporate"), href: routes.corporate },

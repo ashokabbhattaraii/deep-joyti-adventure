@@ -48,8 +48,7 @@ export type DestinationRecord = {
   gallery: PhotoRecord[];
 };
 
-export type TourCategory =
-  "nepal" | "trekking" | "sightseeing" | "international";
+export type TourCategory = "nepal" | "trekking" | "sightseeing";
 
 export type Difficulty = "easy" | "moderate" | "demanding";
 

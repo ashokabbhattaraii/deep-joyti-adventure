@@ -5,10 +5,12 @@ import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   Building2,
   ChevronRight,
   Compass,
   ExternalLink,
+  Images,
   Inbox,
   LayoutDashboard,
   Loader2,
@@ -19,6 +21,7 @@ import {
   PanelLeftOpen,
   Search,
   ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
 import { cn, IconButton } from "@repo/ui";
@@ -61,6 +64,24 @@ const navItems: NavItem[] = [
     label: "Fleet & Hotels",
     icon: Building2,
     countKey: "fleet",
+  },
+  {
+    href: "/admin/activities",
+    label: "Activities",
+    icon: Activity,
+    countKey: "activities",
+  },
+  {
+    href: "/admin/gallery",
+    label: "Gallery",
+    icon: Images,
+    countKey: "gallery",
+  },
+  {
+    href: "/admin/users",
+    label: "Users",
+    icon: Users,
+    countKey: "users",
   },
 ];
 

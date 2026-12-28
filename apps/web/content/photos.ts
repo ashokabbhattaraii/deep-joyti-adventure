@@ -25,10 +25,6 @@ import hiking from "@/assets/photos/hiking.jpg";
 import langtang from "@/assets/photos/langtang.jpg";
 import lumbini from "@/assets/photos/lumbini.jpg";
 import lumbiniMonastery from "@/assets/photos/lumbiniMonastery.jpg";
-import bhutan from "@/assets/photos/bhutan.jpg";
-import lhasa from "@/assets/photos/lhasa.jpg";
-import thailand from "@/assets/photos/thailand.jpg";
-import india from "@/assets/photos/india.jpg";
 import airport from "@/assets/photos/airport.jpg";
 import road from "@/assets/photos/road.jpg";
 import car from "@/assets/photos/car.jpg";
@@ -366,48 +362,6 @@ export const photos = {
       author: "Bibek Raj Pandeya",
       license: "CC BY-SA 4.0",
       url: "https://commons.wikimedia.org/wiki/File:BRP_Lumbini_Mayadevi_temple.jpg",
-    },
-  },
-  bhutan: {
-    src: bhutan,
-    alt: {
-      en: "Paro Taktsang monastery on a cliff in Bhutan",
-      ne: "भुटानको भीरमा रहेको पारो ताक्छाङ गुम्बा",
-    },
-    credit: {
-      author: "Han Minh Chu",
-      license: "CC BY 2.0",
-      url: "https://commons.wikimedia.org/wiki/File:Bhutan_mountains.jpg",
-    },
-  },
-  lhasa: {
-    src: lhasa,
-    alt: { en: "Potala Palace in Lhasa", ne: "ल्हासाको पोताला दरबार" },
-    credit: {
-      author: "Chen Zhi",
-      license: "CC BY 3.0",
-      url: "https://commons.wikimedia.org/wiki/File:Chengguan,_Lhasa,_Tibet,_China_-_panoramio_(49).jpg",
-    },
-  },
-  thailand: {
-    src: thailand,
-    alt: { en: "Wat Arun temple in Bangkok", ne: "बैंककको वात अरुण मन्दिर" },
-    credit: {
-      author: "กสิณธร ราชโอรส",
-      license: "CC BY-SA 4.0",
-      url: "https://commons.wikimedia.org/wiki/File:(2020)_%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%AD%E0%B8%A3%E0%B8%B8%E0%B8%93%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%A7%E0%B8%A3%E0%B8%B2%E0%B8%A3%E0%B8%B2%E0%B8%A1%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%A7%E0%B8%A3%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%AB%E0%B8%B2%E0%B8%A3_%E0%B9%80%E0%B8%82%E0%B8%95%E0%B8%9A%E0%B8%B2%E0%B8%87%E0%B8%81%E0%B8%AD%E0%B8%81%E0%B9%83%E0%B8%AB%E0%B8%8D%E0%B9%88_%E0%B8%81%E0%B8%A3%E0%B8%B8%E0%B8%87%E0%B9%80%E0%B8%97%E0%B8%9E%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%99%E0%B8%84%E0%B8%A3_(5).jpg",
-    },
-  },
-  india: {
-    src: india,
-    alt: {
-      en: "Taj Mahal reflected in the Yamuna River",
-      ne: "यमुना नदीमा प्रतिबिम्बित ताजमहल",
-    },
-    credit: {
-      author: "Antrix3",
-      license: "CC BY-SA 4.0",
-      url: "https://commons.wikimedia.org/wiki/File:Aks_The_Reflection_Taj_Mahal.jpg",
     },
   },
   airport: {

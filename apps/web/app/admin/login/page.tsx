@@ -4,16 +4,22 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { LoginForm } from "@/components/admin/login-form";
 import { AdminThemeToggle } from "@/components/admin/admin-theme-toggle";
-import { isAdminConfigured } from "@/lib/auth/credentials";
 import { getAdminSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Sign in" };
+export const dynamic = "force-dynamic";
 
 export default async function AdminLoginPage() {
   const session = await getAdminSession();
   if (session) redirect("/admin");
 
-  const configured = isAdminConfigured();
+  const showExample = process.env.HIDE_EXAMPLE_AUTH !== "1";
+  const exampleEmail = showExample
+    ? (process.env.SEED_ADMIN_EMAIL ?? "admin@deepjyoti.com")
+    : undefined;
+  const examplePassword = showExample
+    ? (process.env.SEED_ADMIN_PASSWORD ?? "Admin@12345")
+    : undefined;
 
   return (
     <div className="flex min-h-dvh flex-col justify-between px-4 py-8 sm:px-6">
@@ -44,12 +50,15 @@ export default async function AdminLoginPage() {
             </div>
           </div>
 
-          <LoginForm configured={configured} />
+          <LoginForm
+            exampleEmail={exampleEmail}
+            examplePassword={examplePassword}
+          />
         </div>
 
         <p className="mt-5 text-center text-xs text-ink-muted">
-          Protected with signed HttpOnly sessions. Unauthorized access is
-          prohibited.
+          Protected with database-backed HttpOnly sessions and scrypt password
+          hashing.
         </p>
       </main>
 

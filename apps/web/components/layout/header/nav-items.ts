@@ -4,7 +4,6 @@ import { routes } from "@/lib/routes";
 export type NavLink = {
   key:
     | "nepalTours"
-    | "internationalTours"
     | "trekking"
     | "sightseeing"
     | "corporate"
@@ -28,7 +27,6 @@ export const navItems: NavItem[] = [
     key: "tours",
     links: [
       { key: "nepalTours", href: routes.nepalTours },
-      { key: "internationalTours", href: routes.internationalTours },
       { key: "trekking", href: routes.trekking },
       { key: "sightseeing", href: routes.sightseeing },
       { key: "corporate", href: routes.corporate },

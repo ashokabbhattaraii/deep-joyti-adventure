@@ -17,32 +17,37 @@ const optional = (...names: FieldName[]): FormField[] =>
   names.map((name) => ({ name, required: false }));
 
 /**
- * Every inquiry form on the site. Add, remove or reorder fields here and the
- * form, its validation and its WhatsApp message all follow.
+ * Every inquiry form on the site.
+ *
+ * Intentionally keeps only 3-4 essential required fields visible up front so
+ * visitors can submit in seconds; optional details collapse neatly underneath.
  */
 export const inquiryForms: Record<InquiryType, FormDefinition> = {
   general: {
     fields: [
-      ...required("name", "email"),
+      ...required("name", "email", "message"),
       ...optional("phone", "subject"),
-      ...required("message"),
     ],
   },
   tour: {
     fields: [
-      ...required("tour", "startDate", "travelers"),
-      ...optional("accommodation"),
-      ...required("name", "email", "phone"),
-      ...optional("country", "message"),
+      ...required("tour", "name", "email", "phone"),
+      ...optional("startDate", "travelers", "accommodation", "country", "message"),
     ],
   },
   vehicle: {
     fields: [
-      ...required("vehicle", "passengers", "pickup", "dropoff"),
-      ...required("pickupDate", "pickupTime"),
-      ...optional("returnDate", "whatsapp"),
-      ...required("name", "email", "phone"),
-      ...optional("requirements"),
+      ...required("vehicle", "pickup", "name", "phone"),
+      ...optional(
+        "dropoff",
+        "pickupDate",
+        "pickupTime",
+        "returnDate",
+        "passengers",
+        "email",
+        "whatsapp",
+        "requirements",
+      ),
     ],
     dateOrder: {
       first: "pickupDate",
@@ -52,38 +57,64 @@ export const inquiryForms: Record<InquiryType, FormDefinition> = {
   },
   transfer: {
     fields: [
-      ...required("direction", "airport", "destination", "flightNumber"),
-      ...required("arrivalDate", "arrivalTime", "passengers"),
-      ...optional("luggage", "vehicle"),
-      ...required("name", "email", "phone"),
-      ...optional("message"),
+      ...required("direction", "airport", "name", "phone"),
+      ...optional(
+        "destination",
+        "flightNumber",
+        "arrivalDate",
+        "arrivalTime",
+        "passengers",
+        "luggage",
+        "vehicle",
+        "email",
+        "message",
+      ),
     ],
   },
   hotel: {
     fields: [
-      ...required("destination"),
-      ...optional("accommodation"),
-      ...required("checkIn", "checkOut", "rooms", "guests"),
-      ...required("name", "email", "phone"),
-      ...optional("requirements"),
+      ...required("destination", "checkIn", "name", "phone"),
+      ...optional(
+        "checkOut",
+        "rooms",
+        "guests",
+        "accommodation",
+        "email",
+        "requirements",
+      ),
     ],
     dateOrder: { first: "checkIn", second: "checkOut", allowSameDay: false },
   },
   custom: {
     fields: [
-      ...required("destination", "travelers"),
-      ...optional("startDate", "days", "travelStyle", "accommodation"),
-      ...optional("budget"),
-      ...required("country", "name", "email", "phone"),
-      ...optional("requirements", "message"),
+      ...required("destination", "name", "phone"),
+      ...optional(
+        "travelers",
+        "startDate",
+        "days",
+        "travelStyle",
+        "accommodation",
+        "budget",
+        "country",
+        "email",
+        "requirements",
+        "message",
+      ),
     ],
   },
   corporate: {
     fields: [
-      ...required("organization", "purpose", "destination", "travelers"),
-      ...optional("startDate", "endDate", "transport", "accommodation"),
-      ...required("name", "email", "phone"),
-      ...optional("message"),
+      ...required("organization", "destination", "name", "email"),
+      ...optional(
+        "purpose",
+        "travelers",
+        "startDate",
+        "endDate",
+        "transport",
+        "accommodation",
+        "phone",
+        "message",
+      ),
     ],
     dateOrder: { first: "startDate", second: "endDate", allowSameDay: true },
   },

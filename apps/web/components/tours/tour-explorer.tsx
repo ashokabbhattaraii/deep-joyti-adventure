@@ -81,7 +81,6 @@ function FilteredTours({ tours, destinations, category }: TourExplorerProps) {
         ["nepal", t("categories.nepal")],
         ["trekking", t("categories.trekking")],
         ["sightseeing", t("categories.sightseeing")],
-        ["international", t("categories.international")],
       ],
     },
     {

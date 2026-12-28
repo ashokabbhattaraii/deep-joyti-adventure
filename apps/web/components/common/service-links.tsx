@@ -5,7 +5,6 @@ import { routes } from "@/lib/routes";
 
 const services = [
   ["nepalTours", routes.nepalTours],
-  ["internationalTours", routes.internationalTours],
   ["trekking", routes.trekking],
   ["sightseeing", routes.sightseeing],
   ["corporate", routes.corporate],
