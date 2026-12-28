@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { mapPhotoRow, type PhotoDto, type PhotoRow } from './validation';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { mapPhotoRow, type PhotoDto, type PhotoRow } from './validation.js';
 
 @Injectable()
 export class PhotoResolverService {

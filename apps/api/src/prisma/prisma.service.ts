@@ -1,6 +1,6 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import pg from 'pg';
-import { db } from './db';
+import { db } from './db.js';
 
 @Injectable()
 export class PrismaService implements OnModuleDestroy {

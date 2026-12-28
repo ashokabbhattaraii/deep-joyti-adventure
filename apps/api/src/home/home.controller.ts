@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Put, UseGuards } from '@nestjs/common';
-import { AdminApiKeyGuard } from '../common/admin-api-key.guard';
-import { HomeService } from './home.service';
+import { AdminApiKeyGuard } from '../common/admin-api-key.guard.js';
+import { HomeService } from './home.service.js';
 
 @Controller()
 export class HomeController {

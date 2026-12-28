@@ -1,46 +1,53 @@
 import 'dotenv/config';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { NestFactory } from '@nestjs/core';
-import { ExpressAdapter } from '@nestjs/platform-express';
-import express, { type Request, type Response } from 'express';
-import { AppModule, ObserveInstrument } from './app.module';
+import { AppModule, ObserveInstrument } from './app.module.js';
 
-const server = express();
-let readyPromise: Promise<void> | null = null;
+type HttpHandler = (req: IncomingMessage, res: ServerResponse) => unknown;
 
-async function createNestApp() {
-  const app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
+let handlerPromise: Promise<HttpHandler> | null = null;
+
+async function createApp() {
+  const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
   });
 
   const allowedOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
+    ? process.env.CORS_ORIGIN.split(',')
+        .map((o) => o.trim())
+        .filter(Boolean)
     : true;
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,
   });
 
-  await app.init();
   return app;
 }
 
-function ensureReady(): Promise<void> {
-  if (!readyPromise) {
-    readyPromise = createNestApp().then(() => undefined);
+function getHandler(): Promise<HttpHandler> {
+  if (!handlerPromise) {
+    handlerPromise = createApp().then(async (app) => {
+      await app.init();
+      return app.getHttpAdapter().getInstance() as HttpHandler;
+    });
   }
-  return readyPromise;
+  return handlerPromise;
 }
 
-/** Serverless handler for Vercel (@vercel/node / NestJS zero-config runtime). */
-export default async function handler(req: Request, res: Response) {
-  await ensureReady();
-  return server(req, res);
+/** Serverless handler for Vercel (native ESM, zero direct express import). */
+export default async function handler(
+  req: IncomingMessage,
+  res: ServerResponse,
+) {
+  const instance = await getHandler();
+  return instance(req, res);
 }
 
 async function bootstrap() {
-  await ensureReady();
+  const app = await createApp();
   const port = Number(process.env.PORT ?? 4000);
-  server.listen(port);
+  await app.listen(port);
 }
 
 // Only bind a listening socket outside serverless runtimes (Vercel).

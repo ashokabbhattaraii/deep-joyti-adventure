@@ -13,12 +13,12 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { AdminApiKeyGuard } from '../common/admin-api-key.guard';
+import { AdminApiKeyGuard } from '../common/admin-api-key.guard.js';
 import {
   MAX_UPLOAD_BYTES,
   MediaService,
   type UploadedFileInput,
-} from './media.service';
+} from './media.service.js';
 
 @Controller('media')
 export class MediaController {

@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 import {
   isUniqueViolation,
   mapPhotoRow,
@@ -13,7 +13,7 @@ import {
   requireString,
   type PhotoDto,
   type PhotoRow,
-} from '../common/validation';
+} from '../common/validation.js';
 
 @Injectable()
 export class PhotosService {

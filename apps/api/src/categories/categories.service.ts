@@ -4,12 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 import {
   requireObject,
   requireString,
   requireStringArray,
-} from '../common/validation';
+} from '../common/validation.js';
 
 export type CategoryScope = 'gallery' | 'tours';
 

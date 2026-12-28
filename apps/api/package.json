@@ -4,13 +4,14 @@
   "description": "",
   "author": "",
   "private": true,
+  "type": "module",
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
-    "dev": "ts-node --transpile-only -O '{\"module\":\"commonjs\"}' src/main.ts",
-    "start": "ts-node --transpile-only -O '{\"module\":\"commonjs\"}' src/main.ts",
+    "dev": "nest start --watch",
+    "start": "node dist/main.js",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main.js",
@@ -21,9 +22,9 @@
     "test:debug": "node --inspect-brk --experimental-vm-modules -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "contract:emit": "prisma contract emit",
-    "db:indexes": "ts-node --transpile-only -O '{\"module\":\"commonjs\"}' src/prisma/apply-indexes.ts",
-    "db:seed": "ts-node --transpile-only -O '{\"module\":\"commonjs\"}' src/prisma/seed.ts",
-    "db:setup": "pnpm run contract:emit && pnpm run db:indexes && pnpm run db:seed"
+    "db:indexes": "node dist/prisma/apply-indexes.js",
+    "db:seed": "node dist/prisma/seed.js",
+    "db:setup": "pnpm run contract:emit && pnpm run build && pnpm run db:indexes && pnpm run db:seed"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -65,6 +66,6 @@
     "typescript": "^6.0.2"
   },
   "engines": {
-    "node": "24.x"
+    "node": ">=24"
   }
 }

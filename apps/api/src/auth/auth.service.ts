@@ -2,13 +2,13 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 import {
   createSessionToken,
   hashToken,
   verifyPassword,
-} from '../common/password.util';
-import { requireObject, requireString } from '../common/validation';
+} from '../common/password.util.js';
+import { requireObject, requireString } from '../common/validation.js';
 
 const SESSION_TTL_MS = 1000 * 60 * 60 * 8; // 8 hours
 const MAX_ATTEMPTS = 5;

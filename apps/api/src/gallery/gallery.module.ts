@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { GalleryController } from './gallery.controller';
-import { GalleryService } from './gallery.service';
+import { GalleryController } from './gallery.controller.js';
+import { GalleryService } from './gallery.service.js';
 
 @Module({
   controllers: [GalleryController],

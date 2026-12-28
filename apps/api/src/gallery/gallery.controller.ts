@@ -9,12 +9,12 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { AdminApiKeyGuard } from '../common/admin-api-key.guard';
+import { AdminApiKeyGuard } from '../common/admin-api-key.guard.js';
 import {
   isPaginationRequested,
   parsePagination,
-} from '../common/pagination.util';
-import { GalleryService } from './gallery.service';
+} from '../common/pagination.util.js';
+import { GalleryService } from './gallery.service.js';
 
 @Controller('gallery')
 export class GalleryController {

@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 import { timingSafeEqual } from 'node:crypto';
 import type { Request } from 'express';
-import { PrismaService } from '../prisma/prisma.service';
-import { hashToken } from './password.util';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { hashToken } from './password.util.js';
 
 /**
  * Protects write/admin endpoints.

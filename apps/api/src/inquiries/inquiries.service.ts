@@ -4,18 +4,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 import {
   buildPaginatedResponse,
   type PaginatedResponse,
   type PaginationParams,
-} from '../common/pagination.util';
+} from '../common/pagination.util.js';
 import {
   isRecord,
   isUniqueViolation,
   requireObject,
   requireString,
-} from '../common/validation';
+} from '../common/validation.js';
 
 const VALID_STATUSES = ['new', 'contacted', 'booked', 'closed'] as const;
 type InquiryStatus = (typeof VALID_STATUSES)[number];

@@ -9,8 +9,8 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { AdminApiKeyGuard } from '../common/admin-api-key.guard';
-import { UsersService } from './users.service';
+import { AdminApiKeyGuard } from '../common/admin-api-key.guard.js';
+import { UsersService } from './users.service.js';
 
 @Controller('users')
 @UseGuards(AdminApiKeyGuard)

@@ -8,8 +8,8 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { AdminApiKeyGuard } from '../common/admin-api-key.guard';
-import { DestinationsService } from './destinations.service';
+import { AdminApiKeyGuard } from '../common/admin-api-key.guard.js';
+import { DestinationsService } from './destinations.service.js';
 
 @Controller('destinations')
 export class DestinationsController {

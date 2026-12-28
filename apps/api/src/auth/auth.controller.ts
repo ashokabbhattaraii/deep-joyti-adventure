@@ -6,7 +6,7 @@ import {
   Ip,
   Post,
 } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { AuthService } from './auth.service.js';
 
 function extractBearer(header?: string): string | undefined {
   if (!header?.startsWith('Bearer ')) return undefined;

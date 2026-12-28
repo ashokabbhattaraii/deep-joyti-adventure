@@ -4,15 +4,15 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { hashPassword } from '../common/password.util';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { hashPassword } from '../common/password.util.js';
 import {
   isUniqueViolation,
   optionalBoolean,
   requireObject,
   requireString,
-} from '../common/validation';
-import { toPublicUser, type PublicUser } from '../auth/auth.service';
+} from '../common/validation.js';
+import { toPublicUser, type PublicUser } from '../auth/auth.service.js';
 
 const VALID_ROLES = ['admin', 'editor', 'viewer'] as const;
 

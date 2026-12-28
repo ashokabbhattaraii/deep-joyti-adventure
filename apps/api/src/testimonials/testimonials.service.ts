@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 import {
   isUniqueViolation,
   requireLocalized,
@@ -11,7 +11,7 @@ import {
   requireObject,
   requireString,
   type Localized,
-} from '../common/validation';
+} from '../common/validation.js';
 
 type TestimonialRow = {
   id: number;

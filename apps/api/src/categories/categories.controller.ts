@@ -9,8 +9,8 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { AdminApiKeyGuard } from '../common/admin-api-key.guard';
-import { CategoriesService, parseScope } from './categories.service';
+import { AdminApiKeyGuard } from '../common/admin-api-key.guard.js';
+import { CategoriesService, parseScope } from './categories.service.js';
 
 @Controller('categories')
 export class CategoriesController {

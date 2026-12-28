@@ -8,8 +8,8 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { AdminApiKeyGuard } from '../common/admin-api-key.guard';
-import { PhotosService } from './photos.service';
+import { AdminApiKeyGuard } from '../common/admin-api-key.guard.js';
+import { PhotosService } from './photos.service.js';
 
 @Controller('photos')
 export class PhotosController {

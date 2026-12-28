@@ -3,8 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { PhotoResolverService } from '../common/photo-resolver.service';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { PhotoResolverService } from '../common/photo-resolver.service.js';
 import {
   isUniqueViolation,
   requireLocalized,
@@ -14,7 +14,7 @@ import {
   requireStringArray,
   type Localized,
   type PhotoDto,
-} from '../common/validation';
+} from '../common/validation.js';
 
 type DestinationRow = {
   id: number;

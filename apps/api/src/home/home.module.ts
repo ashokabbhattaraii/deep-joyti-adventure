@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
-import { ActivitiesModule } from '../activities/activities.module';
-import { DestinationsModule } from '../destinations/destinations.module';
-import { GalleryModule } from '../gallery/gallery.module';
-import { HotelsModule } from '../hotels/hotels.module';
-import { TestimonialsModule } from '../testimonials/testimonials.module';
-import { ToursModule } from '../tours/tours.module';
-import { VehiclesModule } from '../vehicles/vehicles.module';
-import { HomeController } from './home.controller';
-import { HomeService } from './home.service';
+import { ActivitiesModule } from '../activities/activities.module.js';
+import { DestinationsModule } from '../destinations/destinations.module.js';
+import { GalleryModule } from '../gallery/gallery.module.js';
+import { HotelsModule } from '../hotels/hotels.module.js';
+import { TestimonialsModule } from '../testimonials/testimonials.module.js';
+import { ToursModule } from '../tours/tours.module.js';
+import { VehiclesModule } from '../vehicles/vehicles.module.js';
+import { HomeController } from './home.controller.js';
+import { HomeService } from './home.service.js';
 
 @Module({
   imports: [

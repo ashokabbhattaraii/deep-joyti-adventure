@@ -1,8 +1,9 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { hashPassword } from '../common/password.util';
+import { hashPassword } from '../common/password.util.js';
 
 type SeedData = {
   photos: Array<{
@@ -123,7 +124,8 @@ async function main() {
     throw new Error('DATABASE_URL is not set');
   }
 
-  const dataPath = path.join(__dirname, 'seed-data.json');
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const dataPath = path.join(currentDir, 'seed-data.json');
   const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as SeedData;
 
   const client = new pg.Client({ connectionString });

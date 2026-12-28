@@ -3,13 +3,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { PhotoResolverService } from '../common/photo-resolver.service';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { PhotoResolverService } from '../common/photo-resolver.service.js';
 import {
   buildPaginatedResponse,
   type PaginatedResponse,
   type PaginationParams,
-} from '../common/pagination.util';
+} from '../common/pagination.util.js';
 import {
   isUniqueViolation,
   optionalBoolean,
@@ -22,7 +22,7 @@ import {
   requireStringArray,
   type Localized,
   type PhotoDto,
-} from '../common/validation';
+} from '../common/validation.js';
 
 type ItineraryDay = {
   day: string;

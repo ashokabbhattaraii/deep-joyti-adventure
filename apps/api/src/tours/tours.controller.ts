@@ -9,12 +9,12 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { AdminApiKeyGuard } from '../common/admin-api-key.guard';
+import { AdminApiKeyGuard } from '../common/admin-api-key.guard.js';
 import {
   isPaginationRequested,
   parsePagination,
-} from '../common/pagination.util';
-import { ToursService } from './tours.service';
+} from '../common/pagination.util.js';
+import { ToursService } from './tours.service.js';
 
 @Controller('tours')
 export class ToursController {

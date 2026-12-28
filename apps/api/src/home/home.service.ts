@@ -1,14 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { PhotoResolverService } from '../common/photo-resolver.service';
-import { requireObject, type Localized } from '../common/validation';
-import { ActivitiesService } from '../activities/activities.service';
-import { DestinationsService } from '../destinations/destinations.service';
-import { GalleryService } from '../gallery/gallery.service';
-import { HotelsService } from '../hotels/hotels.service';
-import { TestimonialsService } from '../testimonials/testimonials.service';
-import { ToursService } from '../tours/tours.service';
-import { VehiclesService } from '../vehicles/vehicles.service';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { PhotoResolverService } from '../common/photo-resolver.service.js';
+import { requireObject, type Localized } from '../common/validation.js';
+import { ActivitiesService } from '../activities/activities.service.js';
+import { DestinationsService } from '../destinations/destinations.service.js';
+import { GalleryService } from '../gallery/gallery.service.js';
+import { HotelsService } from '../hotels/hotels.service.js';
+import { TestimonialsService } from '../testimonials/testimonials.service.js';
+import { ToursService } from '../tours/tours.service.js';
+import { VehiclesService } from '../vehicles/vehicles.service.js';
 
 type HomeConfigValue = {
   welcomePhotoKey: string;
