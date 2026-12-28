@@ -51,7 +51,11 @@ export async function loginAction(
       const msg = Array.isArray(body?.message)
         ? body?.message[0]
         : body?.message;
-      errorMessage = msg ?? "Invalid email or password.";
+      errorMessage =
+        msg ??
+        (res.status >= 500
+          ? `Authentication service is unavailable (HTTP ${res.status}). Check the backend API deployment.`
+          : "Invalid email or password.");
     } else {
       const data = (await res.json()) as { token?: string };
       if (!data.token) {
