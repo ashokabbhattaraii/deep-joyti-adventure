@@ -11,7 +11,7 @@ export function Hotels({ hotels }: { hotels: Hotel[] }) {
   const t = useTranslations("Home.hotels");
 
   return (
-    <Section>
+    <Section className="border-t border-line">
       <Container className="grid gap-12 lg:grid-cols-[1fr_1.7fr] lg:gap-20">
         <div className="lg:sticky lg:top-32 lg:self-start">
           <SectionHeader title={t("title")} lead={t("lead")} />

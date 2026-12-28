@@ -183,16 +183,6 @@
       "lead": "In a country about 200 km wide, the land climbs more than 8,000 m. Seven places, in order of altitude.",
       "action": "Compare destinations"
     },
-    "trekking": {
-      "title": "Know every climb before you start",
-      "lead": "Choose a trek to see where you sleep each night and how high it is.",
-      "chooseTrek": "Choose a trek",
-      "highestNight": "Highest night",
-      "length": "Length",
-      "grade": "Grade",
-      "action": "See this trek",
-      "all": "All treks"
-    },
     "activities": {
       "title": "Days that need a helmet, a paddle or a drum",
       "lead": "Add one to a tour, or build a week around them.",
@@ -207,11 +197,6 @@
       "bestFor": "Best for",
       "action": "See the full fleet",
       "inquire": "Ask about this vehicle"
-    },
-    "sightseeing": {
-      "title": "Three cities, three good days",
-      "lead": "Short tours with a private car. Start from your hotel, stop where you like.",
-      "action": "See sightseeing tours"
     },
     "hotels": {
       "title": "Somewhere good to sleep",

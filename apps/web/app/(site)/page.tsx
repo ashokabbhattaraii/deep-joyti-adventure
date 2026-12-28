@@ -1,4 +1,3 @@
-import { TripCta } from "@/components/common/trip-cta";
 import { Activities } from "@/components/home/activities";
 import { CustomTour } from "@/components/home/custom-tour";
 import { Destinations } from "@/components/home/destinations";
@@ -8,9 +7,7 @@ import { Hotels } from "@/components/home/hotels";
 import { PopularTours } from "@/components/home/popular-tours";
 import { QuickInquiry } from "@/components/home/quick-inquiry";
 import { Services } from "@/components/home/services";
-import { Sightseeing } from "@/components/home/sightseeing";
 import { Testimonials } from "@/components/home/testimonials";
-import { TrekPlanner } from "@/components/home/trek-planner";
 import { VehicleFinder } from "@/components/home/vehicle-finder";
 import { Welcome } from "@/components/home/welcome";
 import { WhyUs } from "@/components/home/why-us";
@@ -36,15 +33,12 @@ export default async function HomePage() {
       <Services services={page.services} />
       <PopularTours tours={page.popularTours} />
       <Destinations destinations={page.destinations} />
-      <TrekPlanner treks={page.treks} />
       <Activities activities={page.activities} />
-      <Sightseeing tours={page.sightseeing} />
       <Hotels hotels={page.hotels} />
       <CustomTour />
       <WhyUs />
       <Testimonials items={page.testimonials} />
       <GalleryPreview items={page.gallery} />
-      <TripCta photo={page.ctaPhoto} />
       <QuickInquiry />
     </>
   );
