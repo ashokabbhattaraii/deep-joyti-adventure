@@ -154,6 +154,17 @@ export class MediaService {
     return `${folder}/${ym}/${randomUUID()}.${ext}`;
   }
 
+  private buildAuthHeaders(): Record<string, string> {
+    // New Supabase `sb_secret_...` keys use `apikey` only; legacy JWT keys also take Bearer.
+    if (this.serviceRoleKey.startsWith('sb_')) {
+      return { apikey: this.serviceRoleKey };
+    }
+    return {
+      Authorization: `Bearer ${this.serviceRoleKey}`,
+      apikey: this.serviceRoleKey,
+    };
+  }
+
   private extractSupabaseObjectPath(urlOrPath: string): string | null {
     const marker = `/storage/v1/object/public/${this.bucket}/`;
     const idx = urlOrPath.indexOf(marker);
@@ -193,8 +204,7 @@ export class MediaService {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${this.serviceRoleKey}`,
-          apikey: this.serviceRoleKey,
+          ...this.buildAuthHeaders(),
           'Content-Type': detected.mime,
           'Cache-Control': 'max-age=31536000',
           'x-upsert': 'false',
@@ -284,10 +294,7 @@ export class MediaService {
       const endpoint = `${this.supabaseUrl}/storage/v1/object/${encodeURIComponent(this.bucket)}/${objectPath}`;
       const res = await fetch(endpoint, {
         method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${this.serviceRoleKey}`,
-          apikey: this.serviceRoleKey,
-        },
+        headers: this.buildAuthHeaders(),
       });
       if (!res.ok && res.status !== 404) {
         const errBody = await res.text().catch(() => '');
