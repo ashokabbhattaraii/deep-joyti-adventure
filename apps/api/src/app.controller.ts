@@ -20,6 +20,16 @@ export class AppController {
 
   @Get('health')
   async health() {
+    const configured = Boolean(process.env.DATABASE_URL?.trim());
+    if (!configured) {
+      throw new ServiceUnavailableException({
+        status: 'error',
+        db: 'missing_env',
+        hint: 'Set DATABASE_URL on this Vercel API project.',
+        timestamp: new Date().toISOString(),
+      });
+    }
+
     try {
       await this.prisma.query('SELECT 1');
       return {
@@ -27,10 +37,15 @@ export class AppController {
         db: 'connected',
         timestamp: new Date().toISOString(),
       };
-    } catch {
+    } catch (err) {
+      console.error(
+        '[health] PostgreSQL check failed:',
+        err instanceof Error ? err.message : err,
+      );
       throw new ServiceUnavailableException({
         status: 'error',
         db: 'disconnected',
+        error: err instanceof Error ? err.message : 'Database connection error',
         timestamp: new Date().toISOString(),
       });
     }
