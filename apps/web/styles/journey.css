@@ -12,19 +12,23 @@
 
 @layer components {
   .journey-track {
+    height: calc(100vh * (1 + var(--travel) / 100 * 0.95));
     height: calc(100svh * (1 + var(--travel) / 100 * 0.95));
     view-timeline: --journey block 0px;
   }
 
   .journey-stage {
+    --u: 1vh;
     --u: 1cqh;
-    --road-side: 50cqw;
+    --road-side: 44cqw;
     --header-height: 5rem;
 
     position: sticky;
     top: 0;
+    height: 100vh;
     height: 100svh;
     container-type: size;
+    overflow: hidden;
     overflow: clip;
   }
 
@@ -123,6 +127,12 @@
     animation-name: journey-four-wheel;
   }
 
+  .journey-coach-wheel,
+  .journey-four-wheel-wheel {
+    transform-box: view-box;
+    will-change: rotate;
+  }
+
   .journey-coach-wheel {
     animation-name: journey-coach-wheel;
   }
@@ -155,6 +165,13 @@
   @media (min-width: 64rem) {
     .journey-stage {
       --road-side: 38cqw;
+    }
+  }
+
+  /* Phones in portrait: nudge slightly larger vehicle scale so Deep Jyoti branding stays sharp. */
+  @media (max-width: 39.99rem) {
+    .journey-stage {
+      --road-side: 42cqw;
     }
   }
 

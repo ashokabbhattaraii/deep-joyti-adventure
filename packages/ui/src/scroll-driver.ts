@@ -139,6 +139,8 @@ export function startScrollDriver() {
   const layout = new ResizeObserver(refresh);
   layout.observe(document.body);
   addEventListener("scroll", schedule, { passive: true });
+  addEventListener("resize", refresh, { passive: true });
+  addEventListener("orientationchange", refresh, { passive: true });
   addEventListener("animationstart", onAnimationStart);
   refresh();
 
@@ -146,6 +148,8 @@ export function startScrollDriver() {
     cancelAnimationFrame(frame);
     layout.disconnect();
     removeEventListener("scroll", schedule);
+    removeEventListener("resize", refresh);
+    removeEventListener("orientationchange", refresh);
     removeEventListener("animationstart", onAnimationStart);
   };
 }

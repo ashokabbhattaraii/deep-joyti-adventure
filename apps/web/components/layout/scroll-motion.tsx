@@ -8,7 +8,11 @@ import { useEffect } from "react";
  */
 export function ScrollMotion() {
   useEffect(() => {
-    if (CSS.supports("animation-timeline: view()")) return;
+    const hasNativeScrollTimeline =
+      typeof CSS !== "undefined" &&
+      CSS.supports("animation-timeline: view()") &&
+      CSS.supports("animation-range: contain 0% contain 100%");
+    if (hasNativeScrollTimeline) return;
 
     let active = true;
     let stop: (() => void) | undefined;
