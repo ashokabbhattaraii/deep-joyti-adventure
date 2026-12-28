@@ -1,5 +1,13 @@
 import "server-only";
 import { getLocale } from "next-intl/server";
+import { activities as localActivities } from "@/content/activities";
+import { destinations as localDestinations } from "@/content/destinations";
+import { gallery as localGallery } from "@/content/gallery";
+import { hotels as localHotels } from "@/content/hotels";
+import { photos as localPhotos, type PhotoKey } from "@/content/photos";
+import { testimonials as localTestimonials } from "@/content/testimonials";
+import { tours as localTours } from "@/content/tours";
+import { vehicles as localVehicles } from "@/content/vehicles";
 import type {
   ActivityRecord,
   DestinationRecord,
@@ -12,13 +20,35 @@ import type {
   TourRecord,
   VehicleRecord,
 } from "@/types/content";
-import { apiFetch, apiFetchOrNull, resolveApiPhoto, type ApiPhoto } from "./api";
+import {
+  apiFetch,
+  apiFetchOrNull,
+  isApiConfigured,
+  resolveApiPhoto,
+  type ApiPhoto,
+} from "./api";
 import { localize } from "./localize";
 
 /*
- * The only door between pages and stored content. Every read hits the live
- * NestJS API so updates in PostgreSQL appear immediately on the public site.
+ * The only door between pages and stored content.
+ * Reads live from the NestJS/PostgreSQL API whenever reachable; gracefully
+ * falls back to bundled content so public pages never 500 if API_URL is unset
+ * or temporarily unreachable (e.g. cold starts on Vercel).
  */
+
+async function withFallback<T>(
+  label: string,
+  remote: () => Promise<T>,
+  fallback: () => T,
+): Promise<T> {
+  if (!isApiConfigured()) return fallback();
+  try {
+    return await remote();
+  } catch (err) {
+    console.warn(`[catalog] Falling back to bundled ${label}:`, err instanceof Error ? err.message : err);
+    return fallback();
+  }
+}
 
 export type ApiDestination = Omit<DestinationRecord, "photo" | "gallery"> & {
   photoKey: string;
@@ -92,6 +122,19 @@ type TourFilter = {
   featured?: boolean;
 };
 
+function filterLocalTours(filter: TourFilter = {}): TourRecord[] {
+  return localTours.filter((t) => {
+    if (filter.category && t.category !== filter.category) return false;
+    if (filter.destination && !t.destinations.includes(filter.destination)) {
+      return false;
+    }
+    if (filter.featured !== undefined && t.featured !== filter.featured) {
+      return false;
+    }
+    return true;
+  });
+}
+
 export async function getTours(filter: TourFilter = {}) {
   const params = new URLSearchParams();
   if (filter.category) params.set("category", filter.category);
@@ -102,79 +145,137 @@ export async function getTours(filter: TourFilter = {}) {
   const qs = params.toString();
   const [locale, items] = await Promise.all([
     getLocale(),
-    apiFetch<ApiTour[]>(`/tours${qs ? `?${qs}` : ""}`),
+    withFallback(
+      "tours",
+      async () => (await apiFetch<ApiTour[]>(`/tours${qs ? `?${qs}` : ""}`)).map(mapTour),
+      () => filterLocalTours(filter),
+    ),
   ]);
-  return localize(items.map(mapTour), locale);
+  return localize(items, locale);
 }
 
 export async function getTour(slug: string) {
   const [locale, item] = await Promise.all([
     getLocale(),
-    apiFetchOrNull<ApiTour>(`/tours/${encodeURIComponent(slug)}`),
+    withFallback(
+      `tour:${slug}`,
+      async () => {
+        const res = await apiFetchOrNull<ApiTour>(`/tours/${encodeURIComponent(slug)}`);
+        return res ? mapTour(res) : null;
+      },
+      () => localTours.find((t) => t.slug === slug) ?? null,
+    ),
   ]);
-  return item ? localize(mapTour(item), locale) : null;
+  return item ? localize(item, locale) : null;
 }
 
 export async function getRelatedTours(slug: string, limit = 3) {
   const [locale, items] = await Promise.all([
     getLocale(),
-    apiFetch<ApiTour[]>(
-      `/tours/${encodeURIComponent(slug)}/related?limit=${limit}`,
+    withFallback(
+      `related-tours:${slug}`,
+      async () =>
+        (
+          await apiFetch<ApiTour[]>(
+            `/tours/${encodeURIComponent(slug)}/related?limit=${limit}`,
+          )
+        ).map(mapTour),
+      () => {
+        const current = localTours.find((t) => t.slug === slug);
+        const others = localTours.filter((t) => t.slug !== slug);
+        if (!current) return others.slice(0, limit);
+        return [...others]
+          .sort(
+            (a, b) =>
+              Number(b.category === current.category) -
+              Number(a.category === current.category),
+          )
+          .slice(0, limit);
+      },
     ),
   ]);
-  return localize(items.map(mapTour), locale);
+  return localize(items, locale);
 }
 
 export async function getTourSlugs(): Promise<string[]> {
-  const items = await apiFetch<ApiTour[]>("/tours");
-  return items.map(({ slug }) => slug);
+  return withFallback(
+    "tour-slugs",
+    async () => (await apiFetch<ApiTour[]>("/tours")).map(({ slug }) => slug),
+    () => localTours.map(({ slug }) => slug),
+  );
 }
 
 export async function getDestinations() {
   const [locale, items] = await Promise.all([
     getLocale(),
-    apiFetch<ApiDestination[]>("/destinations"),
+    withFallback(
+      "destinations",
+      async () => (await apiFetch<ApiDestination[]>("/destinations")).map(mapDestination),
+      () => localDestinations,
+    ),
   ]);
-  return localize(items.map(mapDestination), locale);
+  return localize(items, locale);
 }
 
 export async function getDestinationSlugs(): Promise<string[]> {
-  const items = await apiFetch<ApiDestination[]>("/destinations");
-  return items.map(({ slug }) => slug);
+  return withFallback(
+    "destination-slugs",
+    async () => (await apiFetch<ApiDestination[]>("/destinations")).map(({ slug }) => slug),
+    () => localDestinations.map(({ slug }) => slug),
+  );
 }
 
 export async function getDestination(slug: string) {
   const [locale, item] = await Promise.all([
     getLocale(),
-    apiFetchOrNull<ApiDestination>(
-      `/destinations/${encodeURIComponent(slug)}`,
+    withFallback(
+      `destination:${slug}`,
+      async () => {
+        const res = await apiFetchOrNull<ApiDestination>(
+          `/destinations/${encodeURIComponent(slug)}`,
+        );
+        return res ? mapDestination(res) : null;
+      },
+      () => localDestinations.find((d) => d.slug === slug) ?? null,
     ),
   ]);
-  return item ? localize(mapDestination(item), locale) : null;
+  return item ? localize(item, locale) : null;
 }
 
 export async function getVehicles() {
   const [locale, items] = await Promise.all([
     getLocale(),
-    apiFetch<ApiVehicle[]>("/vehicles"),
+    withFallback(
+      "vehicles",
+      async () => (await apiFetch<ApiVehicle[]>("/vehicles")).map(mapVehicle),
+      () => localVehicles,
+    ),
   ]);
-  return localize(items.map(mapVehicle), locale);
+  return localize(items, locale);
 }
 
 export async function getHotels() {
   const [locale, items] = await Promise.all([
     getLocale(),
-    apiFetch<ApiHotel[]>("/hotels"),
+    withFallback(
+      "hotels",
+      async () => (await apiFetch<ApiHotel[]>("/hotels")).map(mapHotel),
+      () => localHotels,
+    ),
   ]);
-  return localize(items.map(mapHotel), locale);
+  return localize(items, locale);
 }
 
 export async function getActivities() {
   const [locale, items] = await Promise.all([
     getLocale(),
-    apiFetch<ApiActivity[]>("/activities"),
+    withFallback(
+      "activities",
+      async () => (await apiFetch<ApiActivity[]>("/activities")).map(mapActivity),
+      () => localActivities,
+    ),
   ]);
-  return localize(items.map(mapActivity), locale);
+  return localize(items, locale);
 }
 
 export type ApiCategory = {
@@ -184,24 +285,64 @@ export type ApiCategory = {
   itemCount: number;
 };
 
+function buildLocalCategories(scope: "gallery" | "tours"): ApiCategory[] {
+  const list =
+    scope === "gallery"
+      ? [
+          { id: "culture", name: "Culture" },
+          { id: "himalaya", name: "Himalaya" },
+          { id: "adventure", name: "Adventure" },
+          { id: "festivals", name: "Festivals" },
+          { id: "wildlife", name: "Wildlife" },
+          { id: "vehicles", name: "Vehicles" },
+        ]
+      : [
+          { id: "nepal", name: "Nepal Tours" },
+          { id: "trekking", name: "Trekking" },
+          { id: "sightseeing", name: "Sightseeing" },
+        ];
+  const counts = new Map<string, number>();
+  const source = scope === "gallery" ? localGallery : localTours;
+  for (const item of source) {
+    counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+  }
+  return list.map((c, sortOrder) => ({
+    ...c,
+    sortOrder,
+    itemCount: counts.get(c.id) ?? 0,
+  }));
+}
+
 export async function getCategories(
   scope: "gallery" | "tours",
 ): Promise<ApiCategory[]> {
-  return apiFetch<ApiCategory[]>(`/categories?scope=${scope}`);
+  return withFallback(
+    `categories:${scope}`,
+    () => apiFetch<ApiCategory[]>(`/categories?scope=${scope}`),
+    () => buildLocalCategories(scope),
+  );
 }
 
 export async function getGallery() {
   const [locale, items] = await Promise.all([
     getLocale(),
-    apiFetch<ApiGalleryItem[]>("/gallery"),
+    withFallback(
+      "gallery",
+      async () => (await apiFetch<ApiGalleryItem[]>("/gallery")).map(mapGalleryItem),
+      () => localGallery,
+    ),
   ]);
-  return localize(items.map(mapGalleryItem), locale);
+  return localize(items, locale);
 }
 
 export async function getTestimonials() {
   const [locale, items] = await Promise.all([
     getLocale(),
-    apiFetch<TestimonialRecord[]>("/testimonials"),
+    withFallback(
+      "testimonials",
+      () => apiFetch<TestimonialRecord[]>("/testimonials"),
+      () => localTestimonials,
+    ),
   ]);
   return localize(items, locale);
 }
@@ -209,16 +350,26 @@ export async function getTestimonials() {
 export async function getPhoto(key: string) {
   const [locale, item] = await Promise.all([
     getLocale(),
-    apiFetch<ApiPhoto>(`/photos/${encodeURIComponent(key)}`),
+    withFallback(
+      `photo:${key}`,
+      async () => resolveApiPhoto(await apiFetch<ApiPhoto>(`/photos/${encodeURIComponent(key)}`)),
+      () =>
+        key in localPhotos
+          ? localPhotos[key as PhotoKey]
+          : localPhotos.everest,
+    ),
   ]);
-  return localize(resolveApiPhoto(item), locale);
+  return localize(item, locale);
 }
 
 export async function getAllPhotos() {
   const [locale, items] = await Promise.all([
     getLocale(),
-    apiFetch<ApiPhoto[]>("/photos"),
+    withFallback(
+      "photos",
+      async () => (await apiFetch<ApiPhoto[]>("/photos")).map(resolveApiPhoto),
+      (): PhotoRecord[] => Object.values(localPhotos),
+    ),
   ]);
-  const records: PhotoRecord[] = items.map(resolveApiPhoto);
-  return localize(records, locale);
+  return localize(items, locale);
 }

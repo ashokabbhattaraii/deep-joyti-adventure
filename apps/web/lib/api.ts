@@ -12,10 +12,23 @@ export type ApiPhoto = {
   focus?: string;
 };
 
+const REQUEST_TIMEOUT_MS = 4000;
+
+/**
+ * Returns true when an API URL is explicitly configured, or during local dev
+ * where `http://localhost:4000` is expected to run alongside Next.js.
+ */
+export function isApiConfigured(): boolean {
+  const configured = Boolean(
+    process.env.API_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim(),
+  );
+  return configured || process.env.NODE_ENV !== "production";
+}
+
 export function getApiBaseUrl(): string {
   return (
-    process.env.API_URL ??
-    process.env.NEXT_PUBLIC_API_URL ??
+    process.env.API_URL?.trim() ||
+    process.env.NEXT_PUBLIC_API_URL?.trim() ||
     "http://localhost:4000"
   ).replace(/\/$/, "");
 }
@@ -40,11 +53,12 @@ export async function apiFetch<T>(
   path: string,
   options: RequestInit & { admin?: boolean } = {},
 ): Promise<T> {
-  const { admin = false, headers, ...rest } = options;
+  const { admin = false, headers, signal, ...rest } = options;
   const adminHeaders = admin ? await getAdminHeaders() : {};
   const res = await fetch(`${getApiBaseUrl()}${path}`, {
     ...rest,
     cache: "no-store",
+    signal: signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       "Content-Type": "application/json",
       ...adminHeaders,
@@ -70,11 +84,12 @@ export async function apiFetchOrNull<T>(
   path: string,
   options: RequestInit & { admin?: boolean } = {},
 ): Promise<T | null> {
-  const { admin = false, headers, ...rest } = options;
+  const { admin = false, headers, signal, ...rest } = options;
   const adminHeaders = admin ? await getAdminHeaders() : {};
   const res = await fetch(`${getApiBaseUrl()}${path}`, {
     ...rest,
     cache: "no-store",
+    signal: signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       "Content-Type": "application/json",
       ...adminHeaders,

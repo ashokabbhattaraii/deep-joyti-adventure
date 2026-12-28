@@ -4,7 +4,26 @@ import { getLocale } from "next-intl/server";
 import type { HeroSlide } from "@/components/home/hero";
 import type { Service } from "@/components/home/services";
 import type { JourneyStop } from "@/components/journey";
-import { apiFetch, resolveApiPhoto, type ApiPhoto } from "@/lib/api";
+import { activities as localActivities } from "@/content/activities";
+import { destinations as localDestinations } from "@/content/destinations";
+import { gallery as localGallery } from "@/content/gallery";
+import {
+  heroSlides as localHeroSlides,
+  homeActivities,
+  homeGallery,
+} from "@/content/home";
+import { hotels as localHotels } from "@/content/hotels";
+import { journeyChangeAt, journeyStops } from "@/content/journey";
+import { photos as localPhotos } from "@/content/photos";
+import { testimonials as localTestimonials } from "@/content/testimonials";
+import { tours as localTours } from "@/content/tours";
+import { vehicles as localVehicles } from "@/content/vehicles";
+import {
+  apiFetch,
+  isApiConfigured,
+  resolveApiPhoto,
+  type ApiPhoto,
+} from "@/lib/api";
 import {
   mapActivity,
   mapDestination,
@@ -20,6 +39,8 @@ import {
   type ApiVehicle,
 } from "@/lib/catalog";
 import { localize } from "@/lib/localize";
+import { routes } from "@/lib/routes";
+import type { Locale } from "@/i18n/config";
 import type { Localized, TestimonialRecord } from "@/types/content";
 
 type ApiHomeResponse = {
@@ -47,12 +68,88 @@ type ApiHomeResponse = {
   gallery: ApiGalleryItem[];
 };
 
-/** Everything the homepage shows, loaded dynamically in one API call. */
+function pickInOrder<T>(items: T[], ids: string[], getId: (item: T) => string) {
+  return ids.flatMap((id) => items.find((item) => getId(item) === id) ?? []);
+}
+
+function buildLocalHome(locale: Locale) {
+  const stops = journeyStops.flatMap(({ destination, photo, note }) => {
+    const place = localDestinations.find((d) => d.slug === destination);
+    if (!place) return [];
+    return { name: place.name, altitude: place.altitude, photo, note };
+  });
+  const changeAt = journeyStops.findIndex(
+    (s) => s.destination === journeyChangeAt,
+  );
+
+  const services = [
+    { key: "nepalTours", href: routes.nepalTours, photo: localPhotos.patan },
+    { key: "trekking", href: routes.trekking, photo: localPhotos.everestTrail },
+    { key: "sightseeing", href: routes.sightseeing, photo: localPhotos.swayambhu },
+    { key: "activities", href: routes.activities, photo: localPhotos.paragliding },
+    { key: "vehicles", href: routes.vehicles, photo: localPhotos.jeep },
+    { key: "transfers", href: routes.transfers, photo: localPhotos.airport },
+    { key: "hotels", href: routes.hotels, photo: localPhotos.stayLakeside },
+    { key: "corporate", href: routes.corporate, photo: localPhotos.phewa },
+  ] as const;
+
+  return {
+    journey: {
+      changeAt,
+      stops: localize(stops, locale) as JourneyStop[],
+    },
+    slides: localize(localHeroSlides, locale) as HeroSlide[],
+    welcomePhoto: localize(localPhotos.boudhanath, locale),
+    ctaPhoto: localize(localPhotos.amaDablam, locale),
+    services: localize([...services], locale) as Service[],
+    popularTours: localize(
+      localTours.filter((t) => t.featured),
+      locale,
+    ),
+    destinations: localize(localDestinations, locale),
+    treks: localize(
+      localTours.filter((t) => t.category === "trekking"),
+      locale,
+    ),
+    activities: localize(
+      pickInOrder(localActivities, homeActivities, (a) => a.slug),
+      locale,
+    ),
+    vehicles: localize(localVehicles, locale),
+    sightseeing: localize(
+      localTours.filter((t) => t.category === "sightseeing"),
+      locale,
+    ),
+    hotels: localize(localHotels, locale),
+    testimonials: localize(localTestimonials, locale),
+    gallery: localize(
+      pickInOrder(localGallery, homeGallery, (g) => g.id),
+      locale,
+    ),
+  };
+}
+
+/**
+ * Everything the homepage shows, loaded dynamically in one API call.
+ * Falls back cleanly to bundled content if API_URL is unset or unreachable.
+ */
 export const getHomePage = cache(async () => {
-  const [locale, data] = await Promise.all([
-    getLocale(),
-    apiFetch<ApiHomeResponse>("/home"),
-  ]);
+  const locale = await getLocale();
+
+  if (!isApiConfigured()) {
+    return buildLocalHome(locale);
+  }
+
+  let data: ApiHomeResponse;
+  try {
+    data = await apiFetch<ApiHomeResponse>("/home");
+  } catch (err) {
+    console.warn(
+      "[home] Falling back to bundled homepage content:",
+      err instanceof Error ? err.message : err,
+    );
+    return buildLocalHome(locale);
+  }
 
   const journey = {
     changeAt: data.journey.changeAt,
