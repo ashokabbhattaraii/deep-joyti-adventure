@@ -51,6 +51,7 @@ import {
   type ImageFocus,
 } from "@/lib/photo-focus";
 import { routes } from "@/lib/routes";
+import { useFormState } from "@/lib/use-form-state";
 
 type GalleryDraft = {
   id: string;
@@ -66,6 +67,33 @@ type ItineraryDraft = {
   title: string;
   altitude: string;
   detail: string;
+};
+
+type TourFormData = {
+  title: string;
+  slug: string;
+  tourStatus: "published" | "draft";
+  place: string;
+  category: string;
+  days: string;
+  priceNpr: string;
+  difficulty: string;
+  groupMin: string;
+  groupMax: string;
+  season: string;
+  featured: boolean;
+  sample: boolean;
+  selectedDestinations: string[];
+  summary: string;
+  description: string;
+  accommodation: string;
+  transport: string;
+  highlights: string;
+  included: string;
+  excluded: string;
+  photoKey: string;
+  uploadedCoverUrl: string;
+  coverFocus: ImageFocus;
 };
 
 const inputClass =
@@ -213,60 +241,38 @@ export function TourEditor({
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
   const [templateName, setTemplateName] = useState("");
 
-  // Core fields
-  const [title, setTitle] = useState(initial?.title ?? "");
-  const [slug, setSlug] = useState(initial?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(mode === "edit");
-  const [tourStatus, setTourStatus] = useState<"published" | "draft">(
-    initial?.status ?? "published",
-  );
-  const [place, setPlace] = useState(initial?.place ?? "");
-  const [category, setCategory] = useState(
-    initial?.category ?? categories[0]?.id ?? "nepal",
-  );
-  const [days, setDays] = useState(String(initial?.days ?? 1));
-  const [priceNpr, setPriceNpr] = useState(
-    initial?.priceNpr !== null && initial?.priceNpr !== undefined
-      ? String(initial.priceNpr)
-      : "",
-  );
-  const [difficulty, setDifficulty] = useState(initial?.difficulty ?? "");
-  const [groupMin, setGroupMin] = useState(
-    String(initial?.groupSize.min ?? 1),
-  );
-  const [groupMax, setGroupMax] = useState(
-    String(initial?.groupSize.max ?? 12),
-  );
-  const [season, setSeason] = useState(
-    initial?.season ?? "March to May, October to November",
-  );
-  const [featured, setFeatured] = useState(initial?.featured ?? false);
-  const [sample, setSample] = useState(initial?.sample ?? false);
-  const [selectedDestinations, setSelectedDestinations] = useState<string[]>(
-    initial?.destinations ?? [],
-  );
-
-  // Descriptions & lists
-  const [summary, setSummary] = useState(initial?.summary ?? "");
-  const [description, setDescription] = useState(initial?.description ?? "");
-  const [accommodation, setAccommodation] = useState(
-    initial?.accommodation ?? "",
-  );
-  const [transport, setTransport] = useState(initial?.transport ?? "");
-  const [highlights, setHighlights] = useState(
-    (initial?.highlights ?? []).join("\n"),
-  );
-  const [included, setIncluded] = useState((initial?.included ?? []).join("\n"));
-  const [excluded, setExcluded] = useState((initial?.excluded ?? []).join("\n"));
-
-  // Cover photo & focal point
-  const [photoKey, setPhotoKey] = useState(
-    initial?.photoKey ?? photoOptions[0]?.key ?? "everest",
-  );
-  const [uploadedCoverUrl, setUploadedCoverUrl] = useState("");
-  const [coverFocus, setCoverFocus] = useState<ImageFocus>(
-    parsePhotoFocus(initial?.photoFocus),
-  );
+  const initialFormData: TourFormData = {
+    title: initial?.title ?? "",
+    slug: initial?.slug ?? "",
+    tourStatus: initial?.status ?? "published",
+    place: initial?.place ?? "",
+    category: initial?.category ?? categories[0]?.id ?? "nepal",
+    days: String(initial?.days ?? 1),
+    priceNpr:
+      initial?.priceNpr !== null && initial?.priceNpr !== undefined
+        ? String(initial.priceNpr)
+        : "",
+    difficulty: initial?.difficulty ?? "",
+    groupMin: String(initial?.groupSize.min ?? 1),
+    groupMax: String(initial?.groupSize.max ?? 12),
+    season: initial?.season ?? "March to May, October to November",
+    featured: initial?.featured ?? false,
+    sample: initial?.sample ?? false,
+    selectedDestinations: initial?.destinations ?? [],
+    summary: initial?.summary ?? "",
+    description: initial?.description ?? "",
+    accommodation: initial?.accommodation ?? "",
+    transport: initial?.transport ?? "",
+    highlights: (initial?.highlights ?? []).join("\n"),
+    included: (initial?.included ?? []).join("\n"),
+    excluded: (initial?.excluded ?? []).join("\n"),
+    photoKey: initial?.photoKey ?? photoOptions[0]?.key ?? "everest",
+    uploadedCoverUrl: "",
+    coverFocus: parsePhotoFocus(initial?.photoFocus),
+  };
+  const { form, setForm, updateField, resetForm } =
+    useFormState<TourFormData>(initialFormData);
 
   // Gallery images
   const [gallery, setGallery] = useState<GalleryDraft[]>(
@@ -297,19 +303,19 @@ export function TourEditor({
   }, [photoOptions]);
 
   const coverPreviewSrc =
-    uploadedCoverUrl ||
-    (initial && initial.photoKey === photoKey
+    form.uploadedCoverUrl ||
+    (initial && initial.photoKey === form.photoKey
       ? initial.photoPreviewSrc
-      : photoMap.get(photoKey)?.previewSrc ?? "");
+      : photoMap.get(form.photoKey)?.previewSrc ?? "");
 
   function hasUnsavedContent() {
     return Boolean(
-      title.trim() ||
-        place.trim() ||
-        summary.trim() ||
-        description.trim() ||
+      form.title.trim() ||
+        form.place.trim() ||
+        form.summary.trim() ||
+        form.description.trim() ||
         itinerary.length > 0 ||
-        uploadedCoverUrl.trim(),
+        form.uploadedCoverUrl.trim(),
     );
   }
 
@@ -329,17 +335,20 @@ export function TourEditor({
       });
       if (!ok) return;
     }
-    setCategory(template.category);
-    setDays(String(template.days));
-    setDifficulty(template.difficulty);
-    setSeason(template.season);
-    setGroupMin(String(template.groupSizeMin));
-    setGroupMax(String(template.groupSizeMax));
-    setAccommodation(template.accommodation);
-    setTransport(template.transport);
-    setHighlights(template.highlights);
-    setIncluded(template.included);
-    setExcluded(template.excluded);
+    setForm((prev) => ({
+      ...prev,
+      category: template.category,
+      days: String(template.days),
+      difficulty: template.difficulty,
+      season: template.season,
+      groupMin: String(template.groupSizeMin),
+      groupMax: String(template.groupSizeMax),
+      accommodation: template.accommodation,
+      transport: template.transport,
+      highlights: template.highlights,
+      included: template.included,
+      excluded: template.excluded,
+    }));
     setItinerary(
       template.itinerary.map((step) => ({ ...step, id: makeId() })),
     );
@@ -354,22 +363,22 @@ export function TourEditor({
     const cleanName = templateName.trim();
     if (!cleanName) return;
 
-    const min = Math.max(1, Number(groupMin) || 1);
-    const max = Math.max(min, Number(groupMax) || 12);
+    const min = Math.max(1, Number(form.groupMin) || 1);
+    const max = Math.max(min, Number(form.groupMax) || 12);
     const entry: SavedTourTemplate = {
       id: `tpl-${Date.now().toString(36)}`,
       name: cleanName,
-      category,
-      days: Math.max(1, Number(days) || Math.max(1, itinerary.length)),
-      difficulty,
-      season,
+      category: form.category,
+      days: Math.max(1, Number(form.days) || Math.max(1, itinerary.length)),
+      difficulty: form.difficulty,
+      season: form.season,
       groupSizeMin: min,
       groupSizeMax: max,
-      accommodation,
-      transport,
-      highlights,
-      included,
-      excluded,
+      accommodation: form.accommodation,
+      transport: form.transport,
+      highlights: form.highlights,
+      included: form.included,
+      excluded: form.excluded,
       itinerary: itinerary.map(({ day, title: t, altitude, detail }) => ({
         day,
         title: t,
@@ -437,35 +446,8 @@ export function TourEditor({
     });
     if (!ok) return;
 
-    setTitle(initial?.title ?? "");
-    setSlug(initial?.slug ?? "");
+    resetForm();
     setSlugTouched(mode === "edit");
-    setTourStatus(initial?.status ?? "published");
-    setPlace(initial?.place ?? "");
-    setCategory(initial?.category ?? categories[0]?.id ?? "nepal");
-    setDays(String(initial?.days ?? 1));
-    setPriceNpr(
-      initial?.priceNpr !== null && initial?.priceNpr !== undefined
-        ? String(initial.priceNpr)
-        : "",
-    );
-    setDifficulty(initial?.difficulty ?? "");
-    setGroupMin(String(initial?.groupSize.min ?? 1));
-    setGroupMax(String(initial?.groupSize.max ?? 12));
-    setSeason(initial?.season ?? "March to May, October to November");
-    setFeatured(initial?.featured ?? false);
-    setSample(initial?.sample ?? false);
-    setSelectedDestinations(initial?.destinations ?? []);
-    setSummary(initial?.summary ?? "");
-    setDescription(initial?.description ?? "");
-    setAccommodation(initial?.accommodation ?? "");
-    setTransport(initial?.transport ?? "");
-    setHighlights((initial?.highlights ?? []).join("\n"));
-    setIncluded((initial?.included ?? []).join("\n"));
-    setExcluded((initial?.excluded ?? []).join("\n"));
-    setPhotoKey(initial?.photoKey ?? photoOptions[0]?.key ?? "everest");
-    setUploadedCoverUrl("");
-    setCoverFocus(parsePhotoFocus(initial?.photoFocus));
     setGallery(
       (initial?.gallery ?? []).map((g) => ({
         id: makeId(),
@@ -491,11 +473,12 @@ export function TourEditor({
   }
 
   function toggleDestination(destSlug: string) {
-    setSelectedDestinations((prev) =>
-      prev.includes(destSlug)
-        ? prev.filter((s) => s !== destSlug)
-        : [...prev, destSlug],
-    );
+    setForm((prev) => ({
+      ...prev,
+      selectedDestinations: prev.selectedDestinations.includes(destSlug)
+        ? prev.selectedDestinations.filter((s) => s !== destSlug)
+        : [...prev.selectedDestinations, destSlug],
+    }));
   }
 
   function addItineraryStep() {
@@ -554,7 +537,7 @@ export function TourEditor({
         id: makeId(),
         url,
         previewSrc: url,
-        alt: title || "Tour photo",
+        alt: form.title || "Tour photo",
       },
     ]);
     setNewGalleryUrl("");
@@ -583,7 +566,7 @@ export function TourEditor({
   function submitPackage(targetStatus: "published" | "draft") {
     setFeedback(null);
 
-    if (!title.trim()) {
+    if (!form.title.trim()) {
       setFeedback({
         type: "err",
         text: "Please enter a Package Title before saving.",
@@ -593,7 +576,7 @@ export function TourEditor({
     }
 
     if (targetStatus === "published") {
-      if (!place.trim() || !summary.trim()) {
+      if (!form.place.trim() || !form.summary.trim()) {
         setFeedback({
           type: "err",
           text: "Region / Place and Short Summary are required to publish. You can use Save as Draft to save your progress anytime.",
@@ -603,9 +586,9 @@ export function TourEditor({
       }
     }
 
-    const parsedPrice = priceNpr.trim() ? Number(priceNpr) : null;
-    const minGuests = Math.max(1, Number(groupMin) || 1);
-    const maxGuests = Math.max(minGuests, Number(groupMax) || 12);
+    const parsedPrice = form.priceNpr.trim() ? Number(form.priceNpr) : null;
+    const minGuests = Math.max(1, Number(form.groupMin) || 1);
+    const maxGuests = Math.max(minGuests, Number(form.groupMax) || 12);
     const mappedItinerary: TourItineraryInput[] = itinerary
       .filter((s) => s.title.trim())
       .map((s) => ({
@@ -626,35 +609,38 @@ export function TourEditor({
       .filter((u): u is string => Boolean(u));
 
     const payload = {
-      slug: mode === "create" ? slug || undefined : undefined,
-      titleEn: title.trim(),
-      placeEn: place.trim(),
-      summaryEn: summary.trim(),
-      descriptionEn: description.trim() || summary.trim(),
-      category,
-      days: Math.max(1, Number(days) || Math.max(1, mappedItinerary.length)),
+      slug: mode === "create" ? form.slug || undefined : undefined,
+      titleEn: form.title.trim(),
+      placeEn: form.place.trim(),
+      summaryEn: form.summary.trim(),
+      descriptionEn: form.description.trim() || form.summary.trim(),
+      category: form.category,
+      days: Math.max(
+        1,
+        Number(form.days) || Math.max(1, mappedItinerary.length),
+      ),
       priceNpr:
         parsedPrice !== null && Number.isFinite(parsedPrice)
           ? Math.max(0, parsedPrice)
           : null,
-      difficulty: difficulty || null,
+      difficulty: form.difficulty || null,
       groupSizeMin: minGuests,
       groupSizeMax: maxGuests,
-      featured: targetStatus === "draft" ? false : featured,
-      sample,
+      featured: targetStatus === "draft" ? false : form.featured,
+      sample: form.sample,
       status: targetStatus,
-      photoKey,
-      remoteUrl: uploadedCoverUrl || undefined,
-      focus: formatPhotoFocus(coverFocus),
+      photoKey: form.photoKey,
+      remoteUrl: form.uploadedCoverUrl || undefined,
+      focus: formatPhotoFocus(form.coverFocus),
       galleryKeys: existingGalleryKeys,
       newGalleryUrls,
-      seasonEn: season,
-      accommodationEn: accommodation,
-      transportEn: transport,
-      destinations: selectedDestinations,
-      highlightsEn: highlights,
-      includedEn: included,
-      excludedEn: excluded,
+      seasonEn: form.season,
+      accommodationEn: form.accommodation,
+      transportEn: form.transport,
+      destinations: form.selectedDestinations,
+      highlightsEn: form.highlights,
+      includedEn: form.included,
+      excludedEn: form.excluded,
       itinerary: mappedItinerary,
     };
 
@@ -676,15 +662,15 @@ export function TourEditor({
       if (mode === "create") {
         const msg =
           targetStatus === "draft"
-            ? `"${title.trim()}" saved as draft.`
-            : `"${title.trim()}" created and published.`;
+            ? `"${form.title.trim()}" saved as draft.`
+            : `"${form.title.trim()}" created and published.`;
         router.push(`/admin/tours?saved=${encodeURIComponent(msg)}`);
         router.refresh();
         return;
       }
 
-      setTourStatus(targetStatus);
-      setUploadedCoverUrl("");
+      updateField("tourStatus", targetStatus);
+      updateField("uploadedCoverUrl", "");
       setFeedback({
         type: "ok",
         text:
@@ -724,19 +710,19 @@ export function TourEditor({
   }
 
   const parsedPricePreview =
-    priceNpr.trim() && Number.isFinite(Number(priceNpr))
-      ? Number(priceNpr)
+    form.priceNpr.trim() && Number.isFinite(Number(form.priceNpr))
+      ? Number(form.priceNpr)
       : null;
 
-  const highlightLines = highlights
+  const highlightLines = form.highlights
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  const includedLines = included
+  const includedLines = form.included
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  const excludedLines = excluded
+  const excludedLines = form.excluded
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
@@ -757,22 +743,24 @@ export function TourEditor({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="truncate font-display text-lg font-semibold text-ink sm:text-xl">
-                {mode === "create" ? "New Tour / Trek" : title || initial?.title}
+                {mode === "create"
+                  ? "New Tour / Trek"
+                  : form.title || initial?.title}
               </h1>
               {mode === "edit" && (
                 <StatusBadge
                   tone={
-                    tourStatus === "draft"
+                    form.tourStatus === "draft"
                       ? "neutral"
-                      : sample
+                      : form.sample
                         ? "warning"
                         : "success"
                   }
                   dot
                 >
-                  {tourStatus === "draft"
+                  {form.tourStatus === "draft"
                     ? "Draft"
-                    : sample
+                    : form.sample
                       ? "Sample"
                       : "Live"}
                 </StatusBadge>
@@ -788,7 +776,9 @@ export function TourEditor({
             size="sm"
             disabled={pending}
             onClick={() => {
-              setTemplateName(title.trim() ? `${title.trim()} Template` : "");
+              setTemplateName(
+                form.title.trim() ? `${form.title.trim()} Template` : "",
+              );
               setTemplateModalOpen(true);
             }}
             className="h-9 gap-1.5"
@@ -814,7 +804,7 @@ export function TourEditor({
           {mode === "edit" && initial && (
             <>
               <CopyButton value={initial.slug} label="Copy slug" />
-              {tourStatus !== "draft" && (
+              {form.tourStatus !== "draft" && (
                 <Link
                   href={routes.tour(initial.slug)}
                   target="_blank"
@@ -861,7 +851,7 @@ export function TourEditor({
           >
             {mode === "create"
               ? "Publish Package"
-              : tourStatus === "draft"
+              : form.tourStatus === "draft"
                 ? "Publish Now"
                 : "Save Changes"}
           </Button>
@@ -1010,12 +1000,12 @@ export function TourEditor({
                   Package Title *
                 </label>
                 <input
-                  value={title}
+                  value={form.title}
                   onChange={(e) => {
                     const val = e.target.value;
-                    setTitle(val);
+                    updateField("title", val);
                     if (mode === "create" && !slugTouched) {
-                      setSlug(toSlug(val));
+                      updateField("slug", toSlug(val));
                     }
                   }}
                   placeholder="e.g. Annapurna Base Camp Trek"
@@ -1032,16 +1022,16 @@ export function TourEditor({
                     </span>
                   </label>
                   <input
-                    value={slug}
+                    value={form.slug}
                     onChange={(e) => {
                       setSlugTouched(true);
-                      setSlug(toSlug(e.target.value));
+                      updateField("slug", toSlug(e.target.value));
                     }}
                     placeholder="annapurna-base-camp-trek"
                     className={`${inputClass} font-mono text-xs`}
                   />
                   <p className="text-xs text-ink-muted">
-                    Public URL: /tours/{slug || "your-package-slug"}
+                    Public URL: /tours/{form.slug || "your-package-slug"}
                   </p>
                 </div>
               )}
@@ -1051,8 +1041,8 @@ export function TourEditor({
                   Region / Place *
                 </label>
                 <input
-                  value={place}
-                  onChange={(e) => setPlace(e.target.value)}
+                  value={form.place}
+                  onChange={(e) => updateField("place", e.target.value)}
                   placeholder="e.g. Annapurna region"
                   className={inputClass}
                 />
@@ -1063,8 +1053,8 @@ export function TourEditor({
                   Category
                 </label>
                 <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  value={form.category}
+                  onChange={(e) => updateField("category", e.target.value)}
                   className={inputClass}
                 >
                   {categories.map((c) => (
@@ -1083,8 +1073,8 @@ export function TourEditor({
                   type="number"
                   min={1}
                   required
-                  value={days}
-                  onChange={(e) => setDays(e.target.value)}
+                  value={form.days}
+                  onChange={(e) => updateField("days", e.target.value)}
                   className={inputClass}
                 />
               </div>
@@ -1096,8 +1086,8 @@ export function TourEditor({
                 <input
                   type="number"
                   min={0}
-                  value={priceNpr}
-                  onChange={(e) => setPriceNpr(e.target.value)}
+                  value={form.priceNpr}
+                  onChange={(e) => updateField("priceNpr", e.target.value)}
                   placeholder="Leave blank to show 'DM for price'"
                   className={inputClass}
                 />
@@ -1108,8 +1098,8 @@ export function TourEditor({
                   Difficulty
                 </label>
                 <select
-                  value={difficulty}
-                  onChange={(e) => setDifficulty(e.target.value)}
+                  value={form.difficulty}
+                  onChange={(e) => updateField("difficulty", e.target.value)}
                   className={inputClass}
                 >
                   <option value="">Not specified</option>
@@ -1124,8 +1114,8 @@ export function TourEditor({
                   Best Season
                 </label>
                 <input
-                  value={season}
-                  onChange={(e) => setSeason(e.target.value)}
+                  value={form.season}
+                  onChange={(e) => updateField("season", e.target.value)}
                   placeholder="March to May, October to November"
                   className={inputClass}
                 />
@@ -1138,8 +1128,8 @@ export function TourEditor({
                 <input
                   type="number"
                   min={1}
-                  value={groupMin}
-                  onChange={(e) => setGroupMin(e.target.value)}
+                  value={form.groupMin}
+                  onChange={(e) => updateField("groupMin", e.target.value)}
                   className={inputClass}
                 />
               </div>
@@ -1151,8 +1141,8 @@ export function TourEditor({
                 <input
                   type="number"
                   min={1}
-                  value={groupMax}
-                  onChange={(e) => setGroupMax(e.target.value)}
+                  value={form.groupMax}
+                  onChange={(e) => updateField("groupMax", e.target.value)}
                   className={inputClass}
                 />
               </div>
@@ -1162,8 +1152,8 @@ export function TourEditor({
               <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
                 <input
                   type="checkbox"
-                  checked={featured}
-                  onChange={(e) => setFeatured(e.target.checked)}
+                  checked={form.featured}
+                  onChange={(e) => updateField("featured", e.target.checked)}
                   className="size-4 accent-primary"
                 />
                 Feature in “Popular tours in Nepal” on homepage
@@ -1171,8 +1161,8 @@ export function TourEditor({
               <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
                 <input
                   type="checkbox"
-                  checked={sample}
-                  onChange={(e) => setSample(e.target.checked)}
+                  checked={form.sample}
+                  onChange={(e) => updateField("sample", e.target.checked)}
                   className="size-4 accent-primary"
                 />
                 Mark as sample data
@@ -1186,7 +1176,7 @@ export function TourEditor({
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {destinations.map((d) => {
-                    const active = selectedDestinations.includes(d.slug);
+                    const active = form.selectedDestinations.includes(d.slug);
                     return (
                       <button
                         key={d.slug}
@@ -1222,8 +1212,8 @@ export function TourEditor({
               </label>
               <textarea
                 rows={2}
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
+                value={form.summary}
+                onChange={(e) => updateField("summary", e.target.value)}
                 placeholder="Concise hook shown on cards and search results."
                 className={textareaClass}
               />
@@ -1234,8 +1224,8 @@ export function TourEditor({
               </label>
               <textarea
                 rows={4}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                value={form.description}
+                onChange={(e) => updateField("description", e.target.value)}
                 placeholder="Detailed overview displayed on the tour page."
                 className={textareaClass}
               />
@@ -1254,20 +1244,20 @@ export function TourEditor({
             <ImageUploadField
               label="Upload cover image or paste URL"
               folder="tours"
-              value={uploadedCoverUrl}
-              onChange={(url) => setUploadedCoverUrl(url)}
+              value={form.uploadedCoverUrl}
+              onChange={(url) => updateField("uploadedCoverUrl", url)}
             />
 
-            {!uploadedCoverUrl && (
+            {!form.uploadedCoverUrl && (
               <div className="space-y-1.5">
                 <label className="block text-sm font-medium text-ink">
                   Or pick from existing library
                 </label>
                 <select
-                  value={photoKey}
+                  value={form.photoKey}
                   onChange={(e) => {
-                    setPhotoKey(e.target.value);
-                    setCoverFocus({ ...DEFAULT_IMAGE_FOCUS });
+                    updateField("photoKey", e.target.value);
+                    updateField("coverFocus", { ...DEFAULT_IMAGE_FOCUS });
                   }}
                   className={inputClass}
                 >
@@ -1287,9 +1277,9 @@ export function TourEditor({
                 </p>
                 <ImagePositionField
                   src={coverPreviewSrc}
-                  alt={title || "Cover image preview"}
-                  focus={coverFocus}
-                  onChange={setCoverFocus}
+                  alt={form.title || "Cover image preview"}
+                  focus={form.coverFocus}
+                  onChange={(next) => updateField("coverFocus", next)}
                 />
               </div>
             )}
@@ -1545,8 +1535,8 @@ export function TourEditor({
                   Accommodation
                 </label>
                 <input
-                  value={accommodation}
-                  onChange={(e) => setAccommodation(e.target.value)}
+                  value={form.accommodation}
+                  onChange={(e) => updateField("accommodation", e.target.value)}
                   placeholder="Simple tea houses on the trail, hotel in city."
                   className={inputClass}
                 />
@@ -1556,8 +1546,8 @@ export function TourEditor({
                   Transport
                 </label>
                 <input
-                  value={transport}
-                  onChange={(e) => setTransport(e.target.value)}
+                  value={form.transport}
+                  onChange={(e) => updateField("transport", e.target.value)}
                   placeholder="Private vehicle with driver."
                   className={inputClass}
                 />
@@ -1570,8 +1560,8 @@ export function TourEditor({
               </label>
               <textarea
                 rows={4}
-                value={highlights}
-                onChange={(e) => setHighlights(e.target.value)}
+                value={form.highlights}
+                onChange={(e) => updateField("highlights", e.target.value)}
                 className={textareaClass}
               />
             </div>
@@ -1583,8 +1573,8 @@ export function TourEditor({
                 </label>
                 <textarea
                   rows={4}
-                  value={included}
-                  onChange={(e) => setIncluded(e.target.value)}
+                  value={form.included}
+                  onChange={(e) => updateField("included", e.target.value)}
                   className={textareaClass}
                 />
               </div>
@@ -1594,8 +1584,8 @@ export function TourEditor({
                 </label>
                 <textarea
                   rows={4}
-                  value={excluded}
-                  onChange={(e) => setExcluded(e.target.value)}
+                  value={form.excluded}
+                  onChange={(e) => updateField("excluded", e.target.value)}
                   className={textareaClass}
                 />
               </div>
@@ -1621,8 +1611,8 @@ export function TourEditor({
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={coverPreviewSrc}
-                  alt={title || "Tour cover"}
-                  style={getPhotoFocusStyle(formatPhotoFocus(coverFocus))}
+                  alt={form.title || "Tour cover"}
+                  style={getPhotoFocusStyle(formatPhotoFocus(form.coverFocus))}
                   className="size-full object-cover"
                 />
               ) : (
@@ -1636,14 +1626,14 @@ export function TourEditor({
               />
               <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                 <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-medium capitalize backdrop-blur-sm">
-                  {category}
+                  {form.category}
                 </span>
-                {tourStatus === "draft" && (
+                {form.tourStatus === "draft" && (
                   <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                     Draft
                   </span>
                 )}
-                {featured && tourStatus !== "draft" && (
+                {form.featured && form.tourStatus !== "draft" && (
                   <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-on-primary">
                     Featured
                   </span>
@@ -1651,10 +1641,10 @@ export function TourEditor({
               </div>
               <div className="absolute inset-x-0 bottom-0 p-5">
                 <h3 className="font-display text-2xl font-semibold">
-                  {title || "Your Tour / Trek Title"}
+                  {form.title || "Your Tour / Trek Title"}
                 </h3>
                 <p className="mt-1 line-clamp-2 text-xs text-white/85">
-                  {summary || "Short summary appears here for visitors."}
+                  {form.summary || "Short summary appears here for visitors."}
                 </p>
               </div>
             </div>
@@ -1663,7 +1653,7 @@ export function TourEditor({
               <div>
                 <span className="block text-ink-muted">Duration</span>
                 <span className="font-semibold text-ink tabular-nums">
-                  {days || "1"} days
+                  {form.days || "1"} days
                 </span>
               </div>
               <div>
@@ -1677,14 +1667,14 @@ export function TourEditor({
               <div>
                 <span className="block text-ink-muted">Difficulty</span>
                 <span className="font-semibold text-ink capitalize">
-                  {difficulty || "—"}
+                  {form.difficulty || "—"}
                 </span>
               </div>
               <div>
                 <span className="block text-ink-muted">Group</span>
                 <span className="inline-flex items-center gap-1 font-semibold text-ink tabular-nums">
                   <Users className="size-3 text-ink-muted" />
-                  {groupMin}–{groupMax}
+                  {form.groupMin}–{form.groupMax}
                 </span>
               </div>
             </div>

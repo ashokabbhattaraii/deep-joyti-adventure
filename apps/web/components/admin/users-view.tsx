@@ -21,9 +21,26 @@ import {
   updateUserAction,
 } from "@/lib/admin/actions";
 import type { AdminUserRow } from "@/lib/admin/data";
+import { useFormState } from "@/lib/use-form-state";
 
 const inputClass =
   "h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
+
+type UserFormData = {
+  name: string;
+  email: string;
+  password: string;
+  role: "admin" | "editor" | "viewer";
+  isActive: boolean;
+};
+
+const initialUserForm: UserFormData = {
+  name: "",
+  email: "",
+  password: "",
+  role: "editor",
+  isActive: true,
+};
 
 export function UsersView({
   users,
@@ -42,30 +59,24 @@ export function UsersView({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<AdminUserRow | null>(null);
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"admin" | "editor" | "viewer">("editor");
-  const [isActive, setIsActive] = useState(true);
+  const { form, updateField, resetForm } = useFormState(initialUserForm);
 
   function openCreate() {
     setEditing(null);
-    setName("");
-    setEmail("");
-    setPassword("");
-    setRole("editor");
-    setIsActive(true);
+    resetForm();
     setFeedback(null);
     setDrawerOpen(true);
   }
 
   function openEdit(user: AdminUserRow) {
     setEditing(user);
-    setName(user.name);
-    setEmail(user.email);
-    setPassword("");
-    setRole(user.role);
-    setIsActive(user.isActive);
+    resetForm({
+      name: user.name,
+      email: user.email,
+      password: "",
+      role: user.role,
+      isActive: user.isActive,
+    });
     setFeedback(null);
     setDrawerOpen(true);
   }
@@ -76,13 +87,13 @@ export function UsersView({
     startTransition(async () => {
       const res = editing
         ? await updateUserAction(editing.id, {
-            name,
-            email,
-            role,
-            isActive,
-            ...(password.trim() ? { password: password.trim() } : {}),
+            name: form.name,
+            email: form.email,
+            role: form.role,
+            isActive: form.isActive,
+            ...(form.password.trim() ? { password: form.password.trim() } : {}),
           })
-        : await createUserAction({ name, email, password, role, isActive });
+        : await createUserAction(form);
 
       if (!res.ok) {
         setFeedback({ type: "err", text: res.error });
@@ -298,8 +309,8 @@ export function UsersView({
             <label className="block text-sm font-medium text-ink">Name</label>
             <input
               required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={form.name}
+              onChange={(e) => updateField("name", e.target.value)}
               className={inputClass}
               placeholder="Full name"
             />
@@ -309,8 +320,8 @@ export function UsersView({
             <input
               required
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={form.email}
+              onChange={(e) => updateField("email", e.target.value)}
               className={inputClass}
               placeholder="name@deepjyoti.com"
             />
@@ -323,8 +334,8 @@ export function UsersView({
               required={!editing}
               minLength={8}
               type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              value={form.password}
+              onChange={(e) => updateField("password", e.target.value)}
               className={inputClass}
               placeholder="At least 8 characters"
             />
@@ -332,9 +343,12 @@ export function UsersView({
           <div className="space-y-1.5">
             <label className="block text-sm font-medium text-ink">Role</label>
             <select
-              value={role}
+              value={form.role}
               onChange={(e) =>
-                setRole(e.target.value as "admin" | "editor" | "viewer")
+                updateField(
+                  "role",
+                  e.target.value as "admin" | "editor" | "viewer",
+                )
               }
               className={inputClass}
             >
@@ -346,8 +360,8 @@ export function UsersView({
           <label className="flex items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
-              checked={isActive}
-              onChange={(e) => setIsActive(e.target.checked)}
+              checked={form.isActive}
+              onChange={(e) => updateField("isActive", e.target.checked)}
               className="size-4 accent-primary"
             />
             Account is active

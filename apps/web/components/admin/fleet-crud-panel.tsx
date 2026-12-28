@@ -21,9 +21,42 @@ import {
   updateVehicleAction,
 } from "@/lib/admin/actions";
 import type { AdminHotelRow, AdminVehicleRow } from "@/lib/admin/data";
+import { useFormState } from "@/lib/use-form-state";
 
 const inputClass =
   "h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
+
+type FleetFormData = {
+  nameEn: string;
+  descriptionEn: string;
+  price: string;
+  photoKey: string;
+  sample: boolean;
+  passengers: string;
+  luggage: string;
+  bestForEn: string;
+  availability: "onRequest" | "unavailable";
+  locationEn: string;
+  typeEn: string;
+  checkIn: string;
+  checkOut: string;
+};
+
+const baseFleetForm = (photoKey: string): FleetFormData => ({
+  nameEn: "",
+  descriptionEn: "",
+  price: "",
+  photoKey,
+  sample: false,
+  passengers: "4",
+  luggage: "3",
+  bestForEn: "",
+  availability: "onRequest",
+  locationEn: "",
+  typeEn: "",
+  checkIn: "14:00",
+  checkOut: "12:00",
+});
 
 export function FleetCrudPanel({
   vehicles,
@@ -49,86 +82,57 @@ export function FleetCrudPanel({
   const [selectedVehicleSlug, setSelectedVehicleSlug] = useState("");
   const [selectedHotelSlug, setSelectedHotelSlug] = useState("");
 
-  // Shared fields
-  const [nameEn, setNameEn] = useState("");
-  const [descriptionEn, setDescriptionEn] = useState("");
-  const [price, setPrice] = useState("");
-  const [photoKey, setPhotoKey] = useState(photoKeys[0] ?? "jeep");
-  const [sample, setSample] = useState(false);
-
-  // Vehicle fields
-  const [passengers, setPassengers] = useState("4");
-  const [luggage, setLuggage] = useState("3");
-  const [bestForEn, setBestForEn] = useState("");
-  const [availability, setAvailability] = useState<"onRequest" | "unavailable">(
-    "onRequest",
+  const { form, updateField, resetForm } = useFormState<FleetFormData>(
+    baseFleetForm(photoKeys[0] ?? "jeep"),
   );
-
-  // Hotel fields
-  const [locationEn, setLocationEn] = useState("");
-  const [typeEn, setTypeEn] = useState("");
-  const [checkIn, setCheckIn] = useState("14:00");
-  const [checkOut, setCheckOut] = useState("12:00");
 
   function openNewVehicle() {
     setEditingVehicle(null);
-    setNameEn("");
-    setDescriptionEn("");
-    setPrice("");
-    setPassengers("4");
-    setLuggage("3");
-    setBestForEn("");
-    setAvailability("onRequest");
-    setPhotoKey("jeep");
-    setSample(false);
+    resetForm(baseFleetForm("jeep"));
     setMode("vehicle");
   }
 
   function openEditVehicle(v: AdminVehicleRow) {
     setEditingVehicle(v);
-    setNameEn(v.name);
-    setDescriptionEn(v.description);
-    setPrice(v.pricePerDayNpr !== null ? String(v.pricePerDayNpr) : "");
-    setPassengers(String(v.passengers));
-    setLuggage(String(v.luggage));
-    setBestForEn(v.bestFor);
-    setAvailability(v.availability);
-    setPhotoKey(v.photoKey);
-    setSample(v.sample);
+    resetForm({
+      ...baseFleetForm(v.photoKey),
+      nameEn: v.name,
+      descriptionEn: v.description,
+      price: v.pricePerDayNpr !== null ? String(v.pricePerDayNpr) : "",
+      passengers: String(v.passengers),
+      luggage: String(v.luggage),
+      bestForEn: v.bestFor,
+      availability: v.availability,
+      sample: v.sample,
+    });
     setMode("vehicle");
   }
 
   function openNewHotel() {
     setEditingHotel(null);
-    setNameEn("");
-    setDescriptionEn("");
-    setPrice("");
-    setLocationEn("");
-    setTypeEn("");
-    setCheckIn("14:00");
-    setCheckOut("12:00");
-    setPhotoKey("stayLakeside");
-    setSample(false);
+    resetForm(baseFleetForm("stayLakeside"));
     setMode("hotel");
   }
 
   function openEditHotel(h: AdminHotelRow) {
     setEditingHotel(h);
-    setNameEn(h.name);
-    setDescriptionEn(h.description);
-    setPrice(h.pricePerNightNpr !== null ? String(h.pricePerNightNpr) : "");
-    setLocationEn(h.location);
-    setTypeEn(h.type);
-    setCheckIn(h.checkIn);
-    setCheckOut(h.checkOut);
-    setPhotoKey(h.photoKey);
-    setSample(h.sample);
+    resetForm({
+      ...baseFleetForm(h.photoKey),
+      nameEn: h.name,
+      descriptionEn: h.description,
+      price: h.pricePerNightNpr !== null ? String(h.pricePerNightNpr) : "",
+      locationEn: h.location,
+      typeEn: h.type,
+      checkIn: h.checkIn,
+      checkOut: h.checkOut,
+      sample: h.sample,
+    });
     setMode("hotel");
   }
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    const parsedPrice = price.trim() ? Number(price) : null;
+    const parsedPrice = form.price.trim() ? Number(form.price) : null;
     const safePrice =
       parsedPrice !== null && Number.isFinite(parsedPrice) ? parsedPrice : null;
 
@@ -137,49 +141,49 @@ export function FleetCrudPanel({
         mode === "vehicle"
           ? editingVehicle
             ? await updateVehicleAction(editingVehicle.slug, {
-                nameEn,
-                passengers: Number(passengers) || 1,
-                luggage: Number(luggage) || 1,
+                nameEn: form.nameEn,
+                passengers: Number(form.passengers) || 1,
+                luggage: Number(form.luggage) || 1,
                 pricePerDayNpr: safePrice,
-                availability,
-                bestForEn,
-                descriptionEn,
-                sample,
-                photoKey,
+                availability: form.availability,
+                bestForEn: form.bestForEn,
+                descriptionEn: form.descriptionEn,
+                sample: form.sample,
+                photoKey: form.photoKey,
               })
             : await createVehicleAction({
-                nameEn,
-                passengers: Number(passengers) || 1,
-                luggage: Number(luggage) || 1,
+                nameEn: form.nameEn,
+                passengers: Number(form.passengers) || 1,
+                luggage: Number(form.luggage) || 1,
                 pricePerDayNpr: safePrice,
-                availability,
-                bestForEn,
-                descriptionEn,
-                sample,
-                photoKey,
+                availability: form.availability,
+                bestForEn: form.bestForEn,
+                descriptionEn: form.descriptionEn,
+                sample: form.sample,
+                photoKey: form.photoKey,
               })
           : editingHotel
             ? await updateHotelAction(editingHotel.slug, {
-                nameEn,
-                locationEn,
-                typeEn,
-                descriptionEn,
+                nameEn: form.nameEn,
+                locationEn: form.locationEn,
+                typeEn: form.typeEn,
+                descriptionEn: form.descriptionEn,
                 pricePerNightNpr: safePrice,
-                checkIn,
-                checkOut,
-                sample,
-                photoKey,
+                checkIn: form.checkIn,
+                checkOut: form.checkOut,
+                sample: form.sample,
+                photoKey: form.photoKey,
               })
             : await createHotelAction({
-                nameEn,
-                locationEn,
-                typeEn,
-                descriptionEn,
+                nameEn: form.nameEn,
+                locationEn: form.locationEn,
+                typeEn: form.typeEn,
+                descriptionEn: form.descriptionEn,
                 pricePerNightNpr: safePrice,
-                checkIn,
-                checkOut,
-                sample,
-                photoKey,
+                checkIn: form.checkIn,
+                checkOut: form.checkOut,
+                sample: form.sample,
+                photoKey: form.photoKey,
               });
 
       if (!res.ok) {
@@ -378,8 +382,8 @@ export function FleetCrudPanel({
             <label className="block text-sm font-medium text-ink">Name</label>
             <input
               required
-              value={nameEn}
-              onChange={(e) => setNameEn(e.target.value)}
+              value={form.nameEn}
+              onChange={(e) => updateField("nameEn", e.target.value)}
               className={inputClass}
             />
           </div>
@@ -394,8 +398,10 @@ export function FleetCrudPanel({
                   <input
                     required
                     type="number"
-                    value={passengers}
-                    onChange={(e) => setPassengers(e.target.value)}
+                    value={form.passengers}
+                    onChange={(e) =>
+                      updateField("passengers", e.target.value)
+                    }
                     className={inputClass}
                   />
                 </div>
@@ -406,8 +412,8 @@ export function FleetCrudPanel({
                   <input
                     required
                     type="number"
-                    value={luggage}
-                    onChange={(e) => setLuggage(e.target.value)}
+                    value={form.luggage}
+                    onChange={(e) => updateField("luggage", e.target.value)}
                     className={inputClass}
                   />
                 </div>
@@ -415,12 +421,13 @@ export function FleetCrudPanel({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label className="block text-sm font-medium text-ink">
-                    Price/day (NPR)
+                    Price/day (NPR, optional)
                   </label>
                   <input
                     type="number"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
+                    value={form.price}
+                    onChange={(e) => updateField("price", e.target.value)}
+                    placeholder="DM for price"
                     className={inputClass}
                   />
                 </div>
@@ -429,9 +436,10 @@ export function FleetCrudPanel({
                     Availability
                   </label>
                   <select
-                    value={availability}
+                    value={form.availability}
                     onChange={(e) =>
-                      setAvailability(
+                      updateField(
+                        "availability",
                         e.target.value as "onRequest" | "unavailable",
                       )
                     }
@@ -448,8 +456,8 @@ export function FleetCrudPanel({
                 </label>
                 <input
                   required
-                  value={bestForEn}
-                  onChange={(e) => setBestForEn(e.target.value)}
+                  value={form.bestForEn}
+                  onChange={(e) => updateField("bestForEn", e.target.value)}
                   className={inputClass}
                 />
               </div>
@@ -463,8 +471,8 @@ export function FleetCrudPanel({
                   </label>
                   <input
                     required
-                    value={locationEn}
-                    onChange={(e) => setLocationEn(e.target.value)}
+                    value={form.locationEn}
+                    onChange={(e) => updateField("locationEn", e.target.value)}
                     className={inputClass}
                   />
                 </div>
@@ -474,8 +482,8 @@ export function FleetCrudPanel({
                   </label>
                   <input
                     required
-                    value={typeEn}
-                    onChange={(e) => setTypeEn(e.target.value)}
+                    value={form.typeEn}
+                    onChange={(e) => updateField("typeEn", e.target.value)}
                     className={inputClass}
                   />
                 </div>
@@ -483,12 +491,13 @@ export function FleetCrudPanel({
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <label className="block text-sm font-medium text-ink">
-                    Price/night (NPR)
+                    Price/night (NPR, optional)
                   </label>
                   <input
                     type="number"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
+                    value={form.price}
+                    onChange={(e) => updateField("price", e.target.value)}
+                    placeholder="DM for price"
                     className={inputClass}
                   />
                 </div>
@@ -497,8 +506,8 @@ export function FleetCrudPanel({
                     Check-in
                   </label>
                   <input
-                    value={checkIn}
-                    onChange={(e) => setCheckIn(e.target.value)}
+                    value={form.checkIn}
+                    onChange={(e) => updateField("checkIn", e.target.value)}
                     className={inputClass}
                   />
                 </div>
@@ -507,8 +516,8 @@ export function FleetCrudPanel({
                     Check-out
                   </label>
                   <input
-                    value={checkOut}
-                    onChange={(e) => setCheckOut(e.target.value)}
+                    value={form.checkOut}
+                    onChange={(e) => updateField("checkOut", e.target.value)}
                     className={inputClass}
                   />
                 </div>
@@ -519,8 +528,8 @@ export function FleetCrudPanel({
           <div className="space-y-1.5">
             <label className="block text-sm font-medium text-ink">Photo</label>
             <select
-              value={photoKey}
-              onChange={(e) => setPhotoKey(e.target.value)}
+              value={form.photoKey}
+              onChange={(e) => updateField("photoKey", e.target.value)}
               className={inputClass}
             >
               {photoKeys.map((k) => (
@@ -537,16 +546,16 @@ export function FleetCrudPanel({
             <textarea
               required
               rows={3}
-              value={descriptionEn}
-              onChange={(e) => setDescriptionEn(e.target.value)}
+              value={form.descriptionEn}
+              onChange={(e) => updateField("descriptionEn", e.target.value)}
               className="w-full rounded-control border border-line bg-surface p-3 text-sm text-ink outline-none focus:border-primary"
             />
           </div>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
-              checked={sample}
-              onChange={(e) => setSample(e.target.checked)}
+              checked={form.sample}
+              onChange={(e) => updateField("sample", e.target.checked)}
               className="size-4 accent-primary"
             />
             Mark as sample data

@@ -12,8 +12,27 @@ import {
 } from "lucide-react";
 import { Button, cn } from "@repo/ui";
 import { submitPublicReviewAction } from "@/lib/reviews/actions";
+import { useFormState } from "@/lib/use-form-state";
 
 const RATING_LABELS = ["", "Poor", "Fair", "Good", "Great", "Loved it!"];
+
+type PublicReviewForm = {
+  rating: number;
+  name: string;
+  country: string;
+  trip: string;
+  quote: string;
+  website: string;
+};
+
+const initialReviewForm: PublicReviewForm = {
+  rating: 5,
+  name: "",
+  country: "",
+  trip: "",
+  quote: "",
+  website: "",
+};
 
 export function ReviewFormButton({
   label = "Write a review",
@@ -29,13 +48,8 @@ export function ReviewFormButton({
   const [mounted, setMounted] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const [rating, setRating] = useState(5);
+  const { form, updateField, resetForm } = useFormState(initialReviewForm);
   const [hoverRating, setHoverRating] = useState(0);
-  const [name, setName] = useState("");
-  const [country, setCountry] = useState("");
-  const [trip, setTrip] = useState("");
-  const [quote, setQuote] = useState("");
-  const [website, setWebsite] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
 
@@ -66,12 +80,8 @@ export function ReviewFormButton({
   function resetAndClose() {
     setOpen(false);
     setTimeout(() => {
-      setRating(5);
-      setName("");
-      setCountry("");
-      setTrip("");
-      setQuote("");
-      setWebsite("");
+      resetForm();
+      setHoverRating(0);
       setError(null);
       setDoneMsg(null);
     }, 150);
@@ -81,14 +91,7 @@ export function ReviewFormButton({
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const res = await submitPublicReviewAction({
-        name,
-        country,
-        trip,
-        rating,
-        quote,
-        website,
-      });
+      const res = await submitPublicReviewAction(form);
       if (!res.ok) {
         setError(res.error);
         return;
@@ -97,7 +100,7 @@ export function ReviewFormButton({
     });
   }
 
-  const displayRating = hoverRating || rating;
+  const displayRating = hoverRating || form.rating;
 
   return (
     <>
@@ -192,7 +195,7 @@ export function ReviewFormButton({
                           type="button"
                           onMouseEnter={() => setHoverRating(star)}
                           onMouseLeave={() => setHoverRating(0)}
-                          onClick={() => setRating(star)}
+                          onClick={() => updateField("rating", star)}
                           aria-label={`Rate ${star} out of 5 stars`}
                           className="cursor-pointer rounded p-1 transition-transform hover:scale-110"
                         >
@@ -223,8 +226,8 @@ export function ReviewFormButton({
                       id="review-name"
                       required
                       maxLength={80}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      value={form.name}
+                      onChange={(e) => updateField("name", e.target.value)}
                       placeholder="e.g. Aarav Sharma"
                       className="h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
                     />
@@ -241,8 +244,8 @@ export function ReviewFormButton({
                       <input
                         id="review-country"
                         maxLength={80}
-                        value={country}
-                        onChange={(e) => setCountry(e.target.value)}
+                        value={form.country}
+                        onChange={(e) => updateField("country", e.target.value)}
                         placeholder="e.g. Pokhara / UK"
                         className="h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
                       />
@@ -257,8 +260,8 @@ export function ReviewFormButton({
                       <input
                         id="review-trip"
                         maxLength={100}
-                        value={trip}
-                        onChange={(e) => setTrip(e.target.value)}
+                        value={form.trip}
+                        onChange={(e) => updateField("trip", e.target.value)}
                         placeholder="e.g. ABC Trek"
                         className="h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
                       />
@@ -274,7 +277,7 @@ export function ReviewFormButton({
                         Short review *
                       </label>
                       <span className="text-[11px] text-ink-muted tabular-nums">
-                        {quote.length}/400
+                        {form.quote.length}/400
                       </span>
                     </div>
                     <textarea
@@ -282,8 +285,8 @@ export function ReviewFormButton({
                       required
                       rows={3}
                       maxLength={400}
-                      value={quote}
-                      onChange={(e) => setQuote(e.target.value)}
+                      value={form.quote}
+                      onChange={(e) => updateField("quote", e.target.value)}
                       placeholder="How was your trip, driver, or guide?"
                       className="w-full resize-none rounded-control border border-line bg-surface p-3 text-sm text-ink outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
                     />
@@ -296,8 +299,8 @@ export function ReviewFormButton({
                       id="review-website"
                       tabIndex={-1}
                       autoComplete="off"
-                      value={website}
-                      onChange={(e) => setWebsite(e.target.value)}
+                      value={form.website}
+                      onChange={(e) => updateField("website", e.target.value)}
                     />
                   </div>
 

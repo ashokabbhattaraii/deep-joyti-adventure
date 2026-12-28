@@ -35,9 +35,26 @@ import {
   parsePhotoFocus,
   type ImageFocus,
 } from "@/lib/photo-focus";
+import { useFormState } from "@/lib/use-form-state";
 
 const inputClass =
   "h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
+
+type GalleryAddForm = {
+  id: string;
+  category: string;
+  photoKey: string;
+  uploadedUrl: string;
+  altEn: string;
+  credit: string;
+  focus: ImageFocus;
+};
+
+type GalleryEditForm = {
+  category: string;
+  altEn: string;
+  focus: ImageFocus;
+};
 
 export function GalleryView({
   items,
@@ -59,24 +76,22 @@ export function GalleryView({
 
   // Add drawer state
   const [addOpen, setAddOpen] = useState(false);
-  const [newId, setNewId] = useState("");
-  const [newCategory, setNewCategory] = useState(
-    categories[0]?.id ?? "himalaya",
-  );
-  const [newPhotoKey, setNewPhotoKey] = useState(photoKeys[0] ?? "everest");
-  const [uploadedUrl, setUploadedUrl] = useState("");
-  const [newAltEn, setNewAltEn] = useState("");
-  const [newCredit, setNewCredit] = useState("");
-  const [newFocus, setNewFocus] = useState<ImageFocus>({
-    ...DEFAULT_IMAGE_FOCUS,
+  const addForm = useFormState<GalleryAddForm>({
+    id: "",
+    category: categories[0]?.id ?? "himalaya",
+    photoKey: photoKeys[0] ?? "everest",
+    uploadedUrl: "",
+    altEn: "",
+    credit: "",
+    focus: { ...DEFAULT_IMAGE_FOCUS },
   });
 
   // Edit / Reposition drawer state
   const [editing, setEditing] = useState<AdminGalleryRow | null>(null);
-  const [editCategory, setEditCategory] = useState("");
-  const [editAltEn, setEditAltEn] = useState("");
-  const [editFocus, setEditFocus] = useState<ImageFocus>({
-    ...DEFAULT_IMAGE_FOCUS,
+  const editForm = useFormState<GalleryEditForm>({
+    category: "",
+    altEn: "",
+    focus: { ...DEFAULT_IMAGE_FOCUS },
   });
 
   const categoryNameMap = useMemo(() => {
@@ -93,9 +108,11 @@ export function GalleryView({
 
   function openEdit(item: AdminGalleryRow) {
     setEditing(item);
-    setEditCategory(item.category);
-    setEditAltEn(item.alt);
-    setEditFocus(parsePhotoFocus(item.focus));
+    editForm.resetForm({
+      category: item.category,
+      altEn: item.alt,
+      focus: parsePhotoFocus(item.focus),
+    });
     setFeedback(null);
   }
 
@@ -103,24 +120,28 @@ export function GalleryView({
     e.preventDefault();
     startTransition(async () => {
       const res = await createGalleryItemAction({
-        id: newId || undefined,
-        category: newCategory,
-        photoKey: newPhotoKey,
-        remoteUrl: uploadedUrl || undefined,
-        altEn: newAltEn || undefined,
-        creditAuthor: newCredit || undefined,
-        focus: formatPhotoFocus(newFocus),
+        id: addForm.form.id || undefined,
+        category: addForm.form.category,
+        photoKey: addForm.form.photoKey,
+        remoteUrl: addForm.form.uploadedUrl || undefined,
+        altEn: addForm.form.altEn || undefined,
+        creditAuthor: addForm.form.credit || undefined,
+        focus: formatPhotoFocus(addForm.form.focus),
       });
       if (!res.ok) {
         setFeedback({ type: "err", text: res.error });
         return;
       }
       setAddOpen(false);
-      setNewId("");
-      setUploadedUrl("");
-      setNewAltEn("");
-      setNewCredit("");
-      setNewFocus({ ...DEFAULT_IMAGE_FOCUS });
+      addForm.resetForm({
+        id: "",
+        category: categories[0]?.id ?? "himalaya",
+        photoKey: photoKeys[0] ?? "everest",
+        uploadedUrl: "",
+        altEn: "",
+        credit: "",
+        focus: { ...DEFAULT_IMAGE_FOCUS },
+      });
       setFeedback({ type: "ok", text: res.message ?? "Photo added." });
       router.refresh();
     });
@@ -131,10 +152,10 @@ export function GalleryView({
     if (!editing) return;
     startTransition(async () => {
       const res = await updateGalleryItemAction(editing.id, {
-        category: editCategory,
+        category: editForm.form.category,
         photoKey: editing.photoKey,
-        altEn: editAltEn,
-        focus: formatPhotoFocus(editFocus),
+        altEn: editForm.form.altEn,
+        focus: formatPhotoFocus(editForm.form.focus),
       });
       if (!res.ok) {
         setFeedback({ type: "err", text: res.error });
@@ -230,7 +251,8 @@ export function GalleryView({
           <Button
             size="sm"
             onClick={() => {
-              setNewCategory(
+              addForm.updateField(
+                "category",
                 filter !== "all" ? filter : (categories[0]?.id ?? "himalaya"),
               );
               setFeedback(null);
@@ -392,20 +414,20 @@ export function GalleryView({
           <ImageUploadField
             label="Upload or paste image URL"
             folder="gallery"
-            value={uploadedUrl}
-            onChange={(url) => setUploadedUrl(url)}
+            value={addForm.form.uploadedUrl}
+            onChange={(url) => addForm.updateField("uploadedUrl", url)}
           />
 
-          {uploadedUrl && (
+          {addForm.form.uploadedUrl && (
             <div className="space-y-2 border-t border-line pt-4">
               <p className="text-sm font-medium text-ink">
                 Image Position & Zoom
               </p>
               <ImagePositionField
-                src={uploadedUrl}
-                alt={newAltEn || "New gallery photo"}
-                focus={newFocus}
-                onChange={setNewFocus}
+                src={addForm.form.uploadedUrl}
+                alt={addForm.form.altEn || "New gallery photo"}
+                focus={addForm.form.focus}
+                onChange={(next) => addForm.updateField("focus", next)}
               />
             </div>
           )}
@@ -416,8 +438,10 @@ export function GalleryView({
                 Category
               </label>
               <select
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
+                value={addForm.form.category}
+                onChange={(e) =>
+                  addForm.updateField("category", e.target.value)
+                }
                 className={inputClass}
               >
                 {categories.map((c) => (
@@ -432,8 +456,8 @@ export function GalleryView({
                 ID (optional)
               </label>
               <input
-                value={newId}
-                onChange={(e) => setNewId(e.target.value)}
+                value={addForm.form.id}
+                onChange={(e) => addForm.updateField("id", e.target.value)}
                 className={inputClass}
                 placeholder="e.g. annapurna-sunrise"
               />
@@ -445,8 +469,8 @@ export function GalleryView({
               Caption / Alt text
             </label>
             <input
-              value={newAltEn}
-              onChange={(e) => setNewAltEn(e.target.value)}
+              value={addForm.form.altEn}
+              onChange={(e) => addForm.updateField("altEn", e.target.value)}
               className={inputClass}
               placeholder="Describe the photo for visitors and accessibility"
             />
@@ -457,21 +481,23 @@ export function GalleryView({
               Credit / Photographer
             </label>
             <input
-              value={newCredit}
-              onChange={(e) => setNewCredit(e.target.value)}
+              value={addForm.form.credit}
+              onChange={(e) => addForm.updateField("credit", e.target.value)}
               className={inputClass}
               placeholder="Deep Jyoti Adventure"
             />
           </div>
 
-          {!uploadedUrl && (
+          {!addForm.form.uploadedUrl && (
             <div className="space-y-1.5 border-t border-line pt-4">
               <label className="block text-sm font-medium text-ink">
                 Or pick an existing library photo key
               </label>
               <select
-                value={newPhotoKey}
-                onChange={(e) => setNewPhotoKey(e.target.value)}
+                value={addForm.form.photoKey}
+                onChange={(e) =>
+                  addForm.updateField("photoKey", e.target.value)
+                }
                 className={inputClass}
               >
                 {photoKeys.map((k) => (
@@ -532,9 +558,9 @@ export function GalleryView({
           >
             <ImagePositionField
               src={editing.previewSrc}
-              alt={editAltEn || editing.alt}
-              focus={editFocus}
-              onChange={setEditFocus}
+              alt={editForm.form.altEn || editing.alt}
+              focus={editForm.form.focus}
+              onChange={(next) => editForm.updateField("focus", next)}
             />
 
             <div className="space-y-1.5 border-t border-line pt-4">
@@ -542,8 +568,10 @@ export function GalleryView({
                 Category
               </label>
               <select
-                value={editCategory}
-                onChange={(e) => setEditCategory(e.target.value)}
+                value={editForm.form.category}
+                onChange={(e) =>
+                  editForm.updateField("category", e.target.value)
+                }
                 className={inputClass}
               >
                 {categories.map((c) => (
@@ -559,8 +587,10 @@ export function GalleryView({
                 Caption / Alt text
               </label>
               <input
-                value={editAltEn}
-                onChange={(e) => setEditAltEn(e.target.value)}
+                value={editForm.form.altEn}
+                onChange={(e) =>
+                  editForm.updateField("altEn", e.target.value)
+                }
                 className={inputClass}
               />
             </div>

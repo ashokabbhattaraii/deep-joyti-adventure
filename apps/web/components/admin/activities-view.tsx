@@ -30,9 +30,24 @@ import {
   parsePhotoFocus,
   type ImageFocus,
 } from "@/lib/photo-focus";
+import { useFormState } from "@/lib/use-form-state";
 
 const inputClass =
   "h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
+
+type ActivityFormData = {
+  nameEn: string;
+  locationEn: string;
+  durationEn: string;
+  difficulty: string;
+  priceNpr: string;
+  summaryEn: string;
+  goodToKnowEn: string;
+  photoKey: string;
+  uploadedUrl: string;
+  focus: ImageFocus;
+  sample: boolean;
+};
 
 export function ActivitiesView({
   activities,
@@ -51,75 +66,82 @@ export function ActivitiesView({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<AdminActivityRow | null>(null);
 
-  const [nameEn, setNameEn] = useState("");
-  const [locationEn, setLocationEn] = useState("");
-  const [durationEn, setDurationEn] = useState("");
-  const [difficulty, setDifficulty] = useState("");
-  const [priceNpr, setPriceNpr] = useState("");
-  const [summaryEn, setSummaryEn] = useState("");
-  const [goodToKnowEn, setGoodToKnowEn] = useState("");
-  const [photoKey, setPhotoKey] = useState(photoKeys[0] ?? "paragliding");
-  const [uploadedUrl, setUploadedUrl] = useState("");
-  const [focus, setFocus] = useState<ImageFocus>({ ...DEFAULT_IMAGE_FOCUS });
-  const [sample, setSample] = useState(false);
+  const defaultPhotoKey = photoKeys[0] ?? "paragliding";
+  const { form, updateField, resetForm } = useFormState<ActivityFormData>({
+    nameEn: "",
+    locationEn: "",
+    durationEn: "2–3 hours",
+    difficulty: "",
+    priceNpr: "",
+    summaryEn: "",
+    goodToKnowEn: "",
+    photoKey: defaultPhotoKey,
+    uploadedUrl: "",
+    focus: { ...DEFAULT_IMAGE_FOCUS },
+    sample: false,
+  });
 
   const previewSrc =
-    uploadedUrl ||
-    (editing && editing.photoKey === photoKey ? editing.previewSrc : "");
+    form.uploadedUrl ||
+    (editing && editing.photoKey === form.photoKey ? editing.previewSrc : "");
 
   function openCreate() {
     setEditing(null);
-    setNameEn("");
-    setLocationEn("");
-    setDurationEn("2–3 hours");
-    setDifficulty("");
-    setPriceNpr("");
-    setSummaryEn("");
-    setGoodToKnowEn("");
-    setPhotoKey(photoKeys[0] ?? "paragliding");
-    setUploadedUrl("");
-    setFocus({ ...DEFAULT_IMAGE_FOCUS });
-    setSample(false);
+    resetForm({
+      nameEn: "",
+      locationEn: "",
+      durationEn: "2–3 hours",
+      difficulty: "",
+      priceNpr: "",
+      summaryEn: "",
+      goodToKnowEn: "",
+      photoKey: defaultPhotoKey,
+      uploadedUrl: "",
+      focus: { ...DEFAULT_IMAGE_FOCUS },
+      sample: false,
+    });
     setFeedback(null);
     setDrawerOpen(true);
   }
 
   function openEdit(item: AdminActivityRow) {
     setEditing(item);
-    setNameEn(item.name);
-    setLocationEn(item.location);
-    setDurationEn(item.duration);
-    setDifficulty(item.difficulty ?? "");
-    setPriceNpr(item.priceNpr !== null ? String(item.priceNpr) : "");
-    setSummaryEn(item.summary);
-    setGoodToKnowEn(item.goodToKnow.join("\n"));
-    setPhotoKey(item.photoKey);
-    setUploadedUrl("");
-    setFocus(parsePhotoFocus(item.focus));
-    setSample(item.sample);
+    resetForm({
+      nameEn: item.name,
+      locationEn: item.location,
+      durationEn: item.duration,
+      difficulty: item.difficulty ?? "",
+      priceNpr: item.priceNpr !== null ? String(item.priceNpr) : "",
+      summaryEn: item.summary,
+      goodToKnowEn: item.goodToKnow.join("\n"),
+      photoKey: item.photoKey,
+      uploadedUrl: "",
+      focus: parsePhotoFocus(item.focus),
+      sample: item.sample,
+    });
     setFeedback(null);
     setDrawerOpen(true);
   }
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    const parsedPrice = priceNpr.trim() ? Number(priceNpr) : null;
+    const parsedPrice = form.priceNpr.trim() ? Number(form.priceNpr) : null;
     startTransition(async () => {
       const input = {
-        nameEn,
-        locationEn,
-        durationEn,
-        difficulty: difficulty || null,
+        nameEn: form.nameEn,
+        locationEn: form.locationEn,
+        durationEn: form.durationEn,
+        difficulty: form.difficulty || null,
         priceNpr:
           parsedPrice !== null && Number.isFinite(parsedPrice)
             ? parsedPrice
             : null,
-        summaryEn,
-        goodToKnowEn,
-        photoKey,
-        remoteUrl: uploadedUrl || undefined,
-        focus: formatPhotoFocus(focus),
-        sample,
+        summaryEn: form.summaryEn,
+        goodToKnowEn: form.goodToKnowEn,
+        photoKey: form.photoKey,
+        remoteUrl: form.uploadedUrl || undefined,
+        focus: formatPhotoFocus(form.focus),
+        sample: form.sample,
       };
       const res = editing
         ? await updateActivityAction(editing.slug, input)
@@ -158,8 +180,8 @@ export function ActivitiesView({
   }
 
   const parsedPreviewPrice =
-    priceNpr.trim() && Number.isFinite(Number(priceNpr))
-      ? Number(priceNpr)
+    form.priceNpr.trim() && Number.isFinite(Number(form.priceNpr))
+      ? Number(form.priceNpr)
       : null;
 
   return (
@@ -322,8 +344,8 @@ export function ActivitiesView({
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={previewSrc}
-                  alt={nameEn || "Activity preview"}
-                  style={getPhotoFocusStyle(formatPhotoFocus(focus))}
+                  alt={form.nameEn || "Activity preview"}
+                  style={getPhotoFocusStyle(formatPhotoFocus(form.focus))}
                   className="size-full object-cover"
                 />
               ) : (
@@ -336,12 +358,12 @@ export function ActivitiesView({
                 className="absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-transparent"
               />
               <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                {difficulty && (
+                {form.difficulty && (
                   <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-medium capitalize backdrop-blur-sm">
-                    {difficulty}
+                    {form.difficulty}
                   </span>
                 )}
-                {parsedPreviewPrice !== null && !sample && (
+                {parsedPreviewPrice !== null && !form.sample && (
                   <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-on-primary tabular-nums">
                     NPR {parsedPreviewPrice.toLocaleString("en-US")}
                   </span>
@@ -349,16 +371,16 @@ export function ActivitiesView({
               </div>
               <div className="absolute inset-x-0 bottom-0 p-4">
                 <p className="font-display text-lg font-semibold">
-                  {nameEn || "Activity title"}
+                  {form.nameEn || "Activity title"}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-white/85">
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="size-3.5" aria-hidden />
-                    {locationEn || "Location"}
+                    {form.locationEn || "Location"}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Clock className="size-3.5" aria-hidden />
-                    {durationEn || "Duration"}
+                    {form.durationEn || "Duration"}
                   </span>
                 </div>
               </div>
@@ -368,8 +390,8 @@ export function ActivitiesView({
           <ImageUploadField
             label="Upload activity image or paste URL"
             folder="activities"
-            value={uploadedUrl}
-            onChange={setUploadedUrl}
+            value={form.uploadedUrl}
+            onChange={(url) => updateField("uploadedUrl", url)}
           />
 
           {previewSrc && (
@@ -379,9 +401,9 @@ export function ActivitiesView({
               </p>
               <ImagePositionField
                 src={previewSrc}
-                alt={nameEn || "Activity preview"}
-                focus={focus}
-                onChange={setFocus}
+                alt={form.nameEn || "Activity preview"}
+                focus={form.focus}
+                onChange={(next) => updateField("focus", next)}
               />
             </div>
           )}
@@ -390,8 +412,8 @@ export function ActivitiesView({
             <label className="block text-sm font-medium text-ink">Name</label>
             <input
               required
-              value={nameEn}
-              onChange={(e) => setNameEn(e.target.value)}
+              value={form.nameEn}
+              onChange={(e) => updateField("nameEn", e.target.value)}
               placeholder="e.g. Trishuli River Rafting"
               className={inputClass}
             />
@@ -404,8 +426,8 @@ export function ActivitiesView({
               </label>
               <input
                 required
-                value={locationEn}
-                onChange={(e) => setLocationEn(e.target.value)}
+                value={form.locationEn}
+                onChange={(e) => updateField("locationEn", e.target.value)}
                 placeholder="e.g. Chitwan / Pokhara"
                 className={inputClass}
               />
@@ -416,8 +438,8 @@ export function ActivitiesView({
               </label>
               <input
                 required
-                value={durationEn}
-                onChange={(e) => setDurationEn(e.target.value)}
+                value={form.durationEn}
+                onChange={(e) => updateField("durationEn", e.target.value)}
                 placeholder="e.g. Full day"
                 className={inputClass}
               />
@@ -431,8 +453,8 @@ export function ActivitiesView({
               </label>
               <input
                 type="number"
-                value={priceNpr}
-                onChange={(e) => setPriceNpr(e.target.value)}
+                value={form.priceNpr}
+                onChange={(e) => updateField("priceNpr", e.target.value)}
                 className={inputClass}
                 placeholder="Leave blank for DM for price"
               />
@@ -442,8 +464,8 @@ export function ActivitiesView({
                 Difficulty
               </label>
               <select
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value)}
+                value={form.difficulty}
+                onChange={(e) => updateField("difficulty", e.target.value)}
                 className={inputClass}
               >
                 <option value="">None</option>
@@ -454,14 +476,14 @@ export function ActivitiesView({
             </div>
           </div>
 
-          {!uploadedUrl && (
+          {!form.uploadedUrl && (
             <div className="space-y-1.5">
               <label className="block text-sm font-medium text-ink">
                 Or pick an existing photo key
               </label>
               <select
-                value={photoKey}
-                onChange={(e) => setPhotoKey(e.target.value)}
+                value={form.photoKey}
+                onChange={(e) => updateField("photoKey", e.target.value)}
                 className={inputClass}
               >
                 {photoKeys.map((k) => (
@@ -480,8 +502,8 @@ export function ActivitiesView({
             <textarea
               required
               rows={3}
-              value={summaryEn}
-              onChange={(e) => setSummaryEn(e.target.value)}
+              value={form.summaryEn}
+              onChange={(e) => updateField("summaryEn", e.target.value)}
               className="w-full rounded-control border border-line bg-surface p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
@@ -492,8 +514,8 @@ export function ActivitiesView({
             </label>
             <textarea
               rows={3}
-              value={goodToKnowEn}
-              onChange={(e) => setGoodToKnowEn(e.target.value)}
+              value={form.goodToKnowEn}
+              onChange={(e) => updateField("goodToKnowEn", e.target.value)}
               className="w-full rounded-control border border-line bg-surface p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
@@ -501,8 +523,8 @@ export function ActivitiesView({
           <label className="flex items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
-              checked={sample}
-              onChange={(e) => setSample(e.target.checked)}
+              checked={form.sample}
+              onChange={(e) => updateField("sample", e.target.checked)}
               className="size-4 accent-primary"
             />
             Mark as sample data

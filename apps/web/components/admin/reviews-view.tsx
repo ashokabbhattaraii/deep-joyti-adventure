@@ -26,6 +26,7 @@ import {
   updateTestimonialAction,
 } from "@/lib/admin/actions";
 import type { AdminTestimonialRow } from "@/lib/admin/data";
+import { useFormState } from "@/lib/use-form-state";
 
 type StatusFilter = "all" | "pending" | "approved" | "rejected";
 
@@ -40,6 +41,26 @@ const STATUS_META: Record<
 
 const inputClass =
   "h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
+
+type ReviewFormData = {
+  name: string;
+  countryEn: string;
+  tripEn: string;
+  quoteEn: string;
+  rating: number;
+  pinned: boolean;
+  status: AdminTestimonialRow["status"];
+};
+
+const initialForm: ReviewFormData = {
+  name: "",
+  countryEn: "",
+  tripEn: "",
+  quoteEn: "",
+  rating: 5,
+  pinned: false,
+  status: "approved",
+};
 
 function initialsOf(name: string) {
   return name
@@ -89,14 +110,8 @@ export function ReviewsView({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<AdminTestimonialRow | null>(null);
 
-  const [name, setName] = useState("");
-  const [countryEn, setCountryEn] = useState("");
-  const [tripEn, setTripEn] = useState("");
-  const [quoteEn, setQuoteEn] = useState("");
-  const [rating, setRating] = useState(5);
-  const [pinned, setPinned] = useState(false);
-  const [status, setStatus] =
-    useState<AdminTestimonialRow["status"]>("approved");
+  const { form, updateField, resetForm } =
+    useFormState<ReviewFormData>(initialForm);
 
   const counts = useMemo(() => {
     const c = { all: reviews.length, pending: 0, approved: 0, rejected: 0 };
@@ -111,26 +126,22 @@ export function ReviewsView({
 
   function openCreate() {
     setEditing(null);
-    setName("");
-    setCountryEn("");
-    setTripEn("");
-    setQuoteEn("");
-    setRating(5);
-    setPinned(false);
-    setStatus("approved");
+    resetForm();
     setFeedback(null);
     setDrawerOpen(true);
   }
 
   function openEdit(item: AdminTestimonialRow) {
     setEditing(item);
-    setName(item.name);
-    setCountryEn(item.country);
-    setTripEn(item.trip);
-    setQuoteEn(item.quote);
-    setRating(item.rating);
-    setPinned(Boolean(item.pinned));
-    setStatus(item.status);
+    resetForm({
+      name: item.name,
+      countryEn: item.country,
+      tripEn: item.trip,
+      quoteEn: item.quote,
+      rating: item.rating,
+      pinned: Boolean(item.pinned),
+      status: item.status,
+    });
     setFeedback(null);
     setDrawerOpen(true);
   }
@@ -139,24 +150,8 @@ export function ReviewsView({
     e.preventDefault();
     startTransition(async () => {
       const res = editing
-        ? await updateTestimonialAction(editing.id, {
-            name,
-            countryEn,
-            tripEn,
-            quoteEn,
-            rating,
-            pinned,
-            status,
-          })
-        : await createTestimonialAction({
-            name,
-            countryEn,
-            tripEn,
-            quoteEn,
-            rating,
-            pinned,
-            status,
-          });
+        ? await updateTestimonialAction(editing.id, form)
+        : await createTestimonialAction(form);
 
       if (!res.ok) {
         setFeedback({ type: "err", text: res.error });
@@ -507,22 +502,22 @@ export function ReviewsView({
             <span className="block text-sm font-medium text-ink">Rating</span>
             <div className="flex items-center gap-1">
               {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  onClick={() => setRating(star)}
-                  aria-label={`Set rating to ${star} stars`}
-                  className="cursor-pointer rounded p-1"
-                >
-                  <Star
-                    className={cn(
-                      "size-5",
-                      star <= rating
-                        ? "fill-amber-400 text-amber-400"
-                        : "text-line-strong",
-                    )}
-                  />
-                </button>
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => updateField("rating", star)}
+                    aria-label={`Set rating to ${star} stars`}
+                    className="cursor-pointer rounded p-1"
+                  >
+                    <Star
+                      className={cn(
+                        "size-5",
+                        star <= form.rating
+                          ? "fill-amber-400 text-amber-400"
+                          : "text-line-strong",
+                      )}
+                    />
+                  </button>
               ))}
             </div>
           </div>
@@ -532,9 +527,12 @@ export function ReviewsView({
               Status
             </label>
             <select
-              value={status}
+              value={form.status}
               onChange={(e) =>
-                setStatus(e.target.value as AdminTestimonialRow["status"])
+                updateField(
+                  "status",
+                  e.target.value as AdminTestimonialRow["status"],
+                )
               }
               className={inputClass}
             >
@@ -547,8 +545,8 @@ export function ReviewsView({
           <label className="flex cursor-pointer items-center gap-2 rounded-control border border-line bg-surface px-3 py-2.5 text-sm text-ink">
             <input
               type="checkbox"
-              checked={pinned}
-              onChange={(e) => setPinned(e.target.checked)}
+              checked={form.pinned}
+              onChange={(e) => updateField("pinned", e.target.checked)}
               className="size-4 accent-primary"
             />
             <span>Pin to the front of the reviews carousel</span>
@@ -560,8 +558,8 @@ export function ReviewsView({
             </label>
             <input
               required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={form.name}
+              onChange={(e) => updateField("name", e.target.value)}
               placeholder="e.g. Sarah Mitchell"
               className={inputClass}
             />
@@ -574,8 +572,8 @@ export function ReviewsView({
               </label>
               <input
                 required
-                value={countryEn}
-                onChange={(e) => setCountryEn(e.target.value)}
+                value={form.countryEn}
+                onChange={(e) => updateField("countryEn", e.target.value)}
                 placeholder="e.g. United Kingdom"
                 className={inputClass}
               />
@@ -586,8 +584,8 @@ export function ReviewsView({
               </label>
               <input
                 required
-                value={tripEn}
-                onChange={(e) => setTripEn(e.target.value)}
+                value={form.tripEn}
+                onChange={(e) => updateField("tripEn", e.target.value)}
                 placeholder="e.g. Annapurna Base Camp"
                 className={inputClass}
               />
@@ -601,8 +599,8 @@ export function ReviewsView({
             <textarea
               required
               rows={4}
-              value={quoteEn}
-              onChange={(e) => setQuoteEn(e.target.value)}
+              value={form.quoteEn}
+              onChange={(e) => updateField("quoteEn", e.target.value)}
               placeholder="Short, genuine quote from the traveller."
               className="w-full rounded-control border border-line bg-surface p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
@@ -616,8 +614,8 @@ export function ReviewsView({
             <figure className="flex flex-col gap-5 rounded-panel border border-line bg-surface p-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Stars rating={rating} />
-                  {pinned && (
+                  <Stars rating={form.rating} />
+                  {form.pinned && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-primary-ink">
                       <Pin className="size-2.5" aria-hidden />
                       Featured
@@ -629,22 +627,24 @@ export function ReviewsView({
                 </span>
               </div>
               <blockquote className="font-display text-base leading-relaxed font-medium text-ink">
-                “{quoteEn || "Your traveller quote will appear here."}”
+                “{form.quoteEn || "Your traveller quote will appear here."}”
               </blockquote>
               <figcaption className="flex items-center gap-3 border-t border-line pt-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-on-primary">
-                  {initialsOf(name || "DJ")}
+                  {initialsOf(form.name || "DJ")}
                 </span>
                 <div className="min-w-0">
                   <span className="flex items-center gap-1 text-sm font-semibold text-ink">
-                    <span className="truncate">{name || "Guest Name"}</span>
+                    <span className="truncate">{form.name || "Guest Name"}</span>
                     <BadgeCheck
                       className="size-3.5 shrink-0 text-primary-ink"
                       aria-hidden
                     />
                   </span>
                   <span className="block truncate text-xs text-ink-muted">
-                    {[countryEn || "Country", tripEn || "Trip"].join(" · ")}
+                    {[form.countryEn || "Country", form.tripEn || "Trip"].join(
+                      " · ",
+                    )}
                   </span>
                 </div>
               </figcaption>

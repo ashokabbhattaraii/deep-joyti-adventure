@@ -39,6 +39,7 @@ import {
   type ImageFocus,
 } from "@/lib/photo-focus";
 import { routes } from "@/lib/routes";
+import { useFormState } from "@/lib/use-form-state";
 
 type GalleryDraft = {
   id: string;
@@ -46,6 +47,22 @@ type GalleryDraft = {
   url?: string;
   previewSrc: string;
   alt: string;
+};
+
+type DestinationFormData = {
+  name: string;
+  slug: string;
+  region: string;
+  altitude: string;
+  altitudePoint: string;
+  bestSeason: string;
+  gettingThere: string;
+  summary: string;
+  description: string;
+  highlights: string;
+  photoKey: string;
+  uploadedCoverUrl: string;
+  coverFocus: ImageFocus;
 };
 
 const inputClass =
@@ -83,35 +100,24 @@ export function DestinationEditor({
     text: string;
   } | null>(null);
 
-  const [name, setName] = useState(initial?.name ?? "");
-  const [slug, setSlug] = useState(initial?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(mode === "edit");
-  const [region, setRegion] = useState(initial?.region ?? "");
-  const [altitude, setAltitude] = useState(
-    initial?.altitude !== undefined ? String(initial.altitude) : "1400",
-  );
-  const [altitudePoint, setAltitudePoint] = useState(
-    initial?.altitudePoint ?? "",
-  );
-  const [bestSeason, setBestSeason] = useState(
-    initial?.bestSeason ?? "October to April",
-  );
-  const [gettingThere, setGettingThere] = useState(
-    initial?.gettingThere ?? "Private vehicle or domestic flight.",
-  );
-  const [summary, setSummary] = useState(initial?.summary ?? "");
-  const [description, setDescription] = useState(initial?.description ?? "");
-  const [highlights, setHighlights] = useState(
-    (initial?.highlights ?? []).join("\n"),
-  );
-
-  const [photoKey, setPhotoKey] = useState(
-    initial?.photoKey ?? photoOptions[0]?.key ?? "phewa",
-  );
-  const [uploadedCoverUrl, setUploadedCoverUrl] = useState("");
-  const [coverFocus, setCoverFocus] = useState<ImageFocus>(
-    parsePhotoFocus(initial?.photoFocus),
-  );
+  const { form, updateField } = useFormState<DestinationFormData>({
+    name: initial?.name ?? "",
+    slug: initial?.slug ?? "",
+    region: initial?.region ?? "",
+    altitude:
+      initial?.altitude !== undefined ? String(initial.altitude) : "1400",
+    altitudePoint: initial?.altitudePoint ?? "",
+    bestSeason: initial?.bestSeason ?? "October to April",
+    gettingThere:
+      initial?.gettingThere ?? "Private vehicle or domestic flight.",
+    summary: initial?.summary ?? "",
+    description: initial?.description ?? "",
+    highlights: (initial?.highlights ?? []).join("\n"),
+    photoKey: initial?.photoKey ?? photoOptions[0]?.key ?? "phewa",
+    uploadedCoverUrl: "",
+    coverFocus: parsePhotoFocus(initial?.photoFocus),
+  });
 
   const [gallery, setGallery] = useState<GalleryDraft[]>(
     (initial?.gallery ?? []).map((g) => ({
@@ -130,15 +136,15 @@ export function DestinationEditor({
   }, [photoOptions]);
 
   const coverPreviewSrc =
-    uploadedCoverUrl.trim() ||
-    photoMap.get(photoKey)?.previewSrc ||
+    form.uploadedCoverUrl.trim() ||
+    photoMap.get(form.photoKey)?.previewSrc ||
     initial?.photoPreviewSrc ||
     "";
 
   function handleNameChange(value: string) {
-    setName(value);
+    updateField("name", value);
     if (mode === "create" && !slugTouched) {
-      setSlug(toSlug(value));
+      updateField("slug", toSlug(value));
     }
   }
 
@@ -151,7 +157,7 @@ export function DestinationEditor({
         id: makeId(),
         url: trimmed,
         previewSrc: trimmed,
-        alt: name || "Destination photo",
+        alt: form.name || "Destination photo",
       },
     ]);
     setNewGalleryUrl("");
@@ -188,19 +194,19 @@ export function DestinationEditor({
       .filter((u): u is string => Boolean(u));
 
     const payload = {
-      slug: mode === "create" ? slug || undefined : undefined,
-      nameEn: name,
-      regionEn: region,
-      altitude: Number(altitude) || 0,
-      altitudePointEn: altitudePoint || name,
-      bestSeasonEn: bestSeason,
-      gettingThereEn: gettingThere,
-      summaryEn: summary,
-      descriptionEn: description || summary,
-      highlightsEn: highlights,
-      photoKey,
-      remoteUrl: uploadedCoverUrl.trim() || undefined,
-      focus: formatPhotoFocus(coverFocus),
+      slug: mode === "create" ? form.slug || undefined : undefined,
+      nameEn: form.name,
+      regionEn: form.region,
+      altitude: Number(form.altitude) || 0,
+      altitudePointEn: form.altitudePoint || form.name,
+      bestSeasonEn: form.bestSeason,
+      gettingThereEn: form.gettingThere,
+      summaryEn: form.summary,
+      descriptionEn: form.description || form.summary,
+      highlightsEn: form.highlights,
+      photoKey: form.photoKey,
+      remoteUrl: form.uploadedCoverUrl.trim() || undefined,
+      focus: formatPhotoFocus(form.coverFocus),
       galleryKeys: existingGalleryKeys,
       newGalleryUrls,
     };
@@ -222,7 +228,7 @@ export function DestinationEditor({
         return;
       }
 
-      setUploadedCoverUrl("");
+      updateField("uploadedCoverUrl", "");
       setFeedback({ type: "ok", text: res.message ?? "Saved." });
       router.refresh();
     });
@@ -250,8 +256,8 @@ export function DestinationEditor({
     });
   }
 
-  const parsedAltitude = Number(altitude) || 0;
-  const highlightLines = highlights
+  const parsedAltitude = Number(form.altitude) || 0;
+  const highlightLines = form.highlights
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
@@ -272,7 +278,7 @@ export function DestinationEditor({
             <h1 className="truncate font-display text-lg font-semibold text-ink">
               {mode === "create"
                 ? "New Destination"
-                : name || initial?.name || "Edit Destination"}
+                : form.name || initial?.name || "Edit Destination"}
             </h1>
             <p className="truncate text-xs text-ink-muted">
               {mode === "create"
@@ -386,7 +392,7 @@ export function DestinationEditor({
                 </label>
                 <input
                   required
-                  value={name}
+                  value={form.name}
                   onChange={(e) => handleNameChange(e.target.value)}
                   placeholder="e.g. Upper Mustang"
                   className={inputClass}
@@ -399,16 +405,16 @@ export function DestinationEditor({
                     URL Slug
                   </label>
                   <input
-                    value={slug}
+                    value={form.slug}
                     onChange={(e) => {
                       setSlugTouched(true);
-                      setSlug(toSlug(e.target.value));
+                      updateField("slug", toSlug(e.target.value));
                     }}
                     placeholder="upper-mustang"
                     className={cn(inputClass, "font-mono text-xs")}
                   />
                   <p className="text-xs text-ink-muted">
-                    Public URL: /destinations/{slug || "destination-slug"}
+                    Public URL: /destinations/{form.slug || "destination-slug"}
                   </p>
                 </div>
               )}
@@ -419,8 +425,8 @@ export function DestinationEditor({
                 </label>
                 <input
                   required
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value)}
+                  value={form.region}
+                  onChange={(e) => updateField("region", e.target.value)}
                   placeholder="e.g. Gandaki Province"
                   className={inputClass}
                 />
@@ -434,8 +440,8 @@ export function DestinationEditor({
                   required
                   type="number"
                   min={0}
-                  value={altitude}
-                  onChange={(e) => setAltitude(e.target.value)}
+                  value={form.altitude}
+                  onChange={(e) => updateField("altitude", e.target.value)}
                   className={inputClass}
                 />
               </div>
@@ -445,8 +451,8 @@ export function DestinationEditor({
                   Reference Point
                 </label>
                 <input
-                  value={altitudePoint}
-                  onChange={(e) => setAltitudePoint(e.target.value)}
+                  value={form.altitudePoint}
+                  onChange={(e) => updateField("altitudePoint", e.target.value)}
                   placeholder="e.g. Lo Manthang walled town"
                   className={inputClass}
                 />
@@ -457,8 +463,8 @@ export function DestinationEditor({
                   Best Season
                 </label>
                 <input
-                  value={bestSeason}
-                  onChange={(e) => setBestSeason(e.target.value)}
+                  value={form.bestSeason}
+                  onChange={(e) => updateField("bestSeason", e.target.value)}
                   placeholder="March to November"
                   className={inputClass}
                 />
@@ -469,8 +475,8 @@ export function DestinationEditor({
                   Getting There
                 </label>
                 <input
-                  value={gettingThere}
-                  onChange={(e) => setGettingThere(e.target.value)}
+                  value={form.gettingThere}
+                  onChange={(e) => updateField("gettingThere", e.target.value)}
                   placeholder="e.g. Drive via Beni and Jomsom, or fly from Pokhara."
                   className={inputClass}
                 />
@@ -491,8 +497,8 @@ export function DestinationEditor({
               <textarea
                 required
                 rows={2}
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
+                value={form.summary}
+                onChange={(e) => updateField("summary", e.target.value)}
                 placeholder="One- or two-line introduction shown on cards and search results."
                 className={textareaClass}
               />
@@ -504,8 +510,8 @@ export function DestinationEditor({
               </label>
               <textarea
                 rows={5}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                value={form.description}
+                onChange={(e) => updateField("description", e.target.value)}
                 placeholder="Detailed destination guide displayed on the public page."
                 className={textareaClass}
               />
@@ -517,8 +523,8 @@ export function DestinationEditor({
               </label>
               <textarea
                 rows={4}
-                value={highlights}
-                onChange={(e) => setHighlights(e.target.value)}
+                value={form.highlights}
+                onChange={(e) => updateField("highlights", e.target.value)}
                 placeholder={
                   "Ancient walled city of Lo Manthang\nDramatic rain-shadow canyon landscapes\nCenturies-old Buddhist monasteries"
                 }
@@ -536,20 +542,20 @@ export function DestinationEditor({
             <ImageUploadField
               label="Upload cover image or paste URL"
               folder="destinations"
-              value={uploadedCoverUrl}
-              onChange={(url) => setUploadedCoverUrl(url)}
+              value={form.uploadedCoverUrl}
+              onChange={(url) => updateField("uploadedCoverUrl", url)}
             />
 
-            {!uploadedCoverUrl && (
+            {!form.uploadedCoverUrl && (
               <div className="space-y-1.5">
                 <label className="block text-sm font-medium text-ink">
                   Or pick from existing library
                 </label>
                 <select
-                  value={photoKey}
+                  value={form.photoKey}
                   onChange={(e) => {
-                    setPhotoKey(e.target.value);
-                    setCoverFocus({ ...DEFAULT_IMAGE_FOCUS });
+                    updateField("photoKey", e.target.value);
+                    updateField("coverFocus", { ...DEFAULT_IMAGE_FOCUS });
                   }}
                   className={inputClass}
                 >
@@ -569,9 +575,9 @@ export function DestinationEditor({
                 </p>
                 <ImagePositionField
                   src={coverPreviewSrc}
-                  alt={name || "Destination cover preview"}
-                  focus={coverFocus}
-                  onChange={setCoverFocus}
+                  alt={form.name || "Destination cover preview"}
+                  focus={form.coverFocus}
+                  onChange={(next) => updateField("coverFocus", next)}
                 />
               </div>
             )}
@@ -700,7 +706,7 @@ export function DestinationEditor({
                 Live Page Preview
               </span>
               <span className="font-mono text-[11px]">
-                /{slug || initial?.slug || "destination"}
+                /{form.slug || initial?.slug || "destination"}
               </span>
             </div>
 
@@ -710,8 +716,8 @@ export function DestinationEditor({
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={coverPreviewSrc}
-                  alt={name || "Destination preview"}
-                  style={getPhotoFocusStyle(formatPhotoFocus(coverFocus))}
+                  alt={form.name || "Destination preview"}
+                  style={getPhotoFocusStyle(formatPhotoFocus(form.coverFocus))}
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -722,10 +728,10 @@ export function DestinationEditor({
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
               <div className="absolute right-4 bottom-4 left-4 text-white">
                 <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                  {region && (
+                  {form.region && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-sm">
                       <MapPin className="size-3" aria-hidden />
-                      {region}
+                      {form.region}
                     </span>
                   )}
                   <span className="inline-flex items-center gap-1 rounded-full bg-primary/90 px-2.5 py-0.5 text-[11px] font-semibold text-on-primary tabular-nums">
@@ -734,14 +740,14 @@ export function DestinationEditor({
                   </span>
                 </div>
                 <h3 className="font-display text-2xl leading-tight font-semibold">
-                  {name || "Destination Name"}
+                  {form.name || "Destination Name"}
                 </h3>
               </div>
             </div>
 
             <div className="space-y-5 p-5 text-sm">
               <p className="leading-relaxed text-ink-muted">
-                {summary ||
+                {form.summary ||
                   "Write a short summary to preview how this destination introduces itself on cards and the public page."}
               </p>
 
@@ -755,9 +761,9 @@ export function DestinationEditor({
                   <p className="mt-1 text-xs font-semibold text-ink tabular-nums">
                     {parsedAltitude.toLocaleString("en-US")} m
                   </p>
-                  {altitudePoint && (
+                  {form.altitudePoint && (
                     <p className="mt-0.5 truncate text-[11px] text-ink-muted">
-                      {altitudePoint}
+                      {form.altitudePoint}
                     </p>
                   )}
                 </div>
@@ -767,7 +773,7 @@ export function DestinationEditor({
                     Best Season
                   </p>
                   <p className="mt-1 text-xs font-semibold text-ink">
-                    {bestSeason || "—"}
+                    {form.bestSeason || "—"}
                   </p>
                 </div>
                 <div className="rounded-control border border-line bg-surface p-3">
@@ -776,7 +782,7 @@ export function DestinationEditor({
                     Getting There
                   </p>
                   <p className="mt-1 line-clamp-2 text-xs font-medium text-ink">
-                    {gettingThere || "—"}
+                    {form.gettingThere || "—"}
                   </p>
                 </div>
               </div>
