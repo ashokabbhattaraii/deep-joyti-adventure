@@ -1,6 +1,5 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import pg from 'pg';
-import { runtimeUrl } from './runtime-url.js';
 
 function isRemotePostgres(url?: string): boolean {
   if (!url) return false;
@@ -17,9 +16,7 @@ export class PrismaService implements OnModuleDestroy {
   private readonly pool: pg.Pool;
 
   constructor() {
-    const raw = process.env.DATABASE_URL?.trim();
-    const vercel = process.env.VERCEL === '1';
-    const connectionString = raw && runtimeUrl(raw, vercel);
+    const connectionString = process.env.DATABASE_URL?.trim();
     if (!connectionString) {
       console.error('[PrismaService] DATABASE_URL is not set.');
     }
@@ -27,7 +24,7 @@ export class PrismaService implements OnModuleDestroy {
     const useSsl = isRemotePostgres(connectionString);
     this.pool = new pg.Pool({
       connectionString,
-      max: vercel ? 2 : 10,
+      max: process.env.VERCEL ? 2 : 10,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 5_000,
       ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
