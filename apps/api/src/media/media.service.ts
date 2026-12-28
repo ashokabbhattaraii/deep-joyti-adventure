@@ -1,11 +1,13 @@
 import {
   BadRequestException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -67,7 +69,7 @@ function detectImageFormat(buffer: Buffer): DetectedFormat | null {
   ) {
     return { ext: 'webp', mime: 'image/webp' };
   }
-  // AVIF: ....ftypavif / ....ftypavis
+  // AVIF: ....ftypavif / ....ftypavis / ....ftypmif1
   if (buffer.subarray(4, 8).toString('ascii') === 'ftyp') {
     const brand = buffer.subarray(8, 12).toString('ascii');
     if (brand === 'avif' || brand === 'avis' || brand === 'mif1') {
@@ -99,21 +101,36 @@ export type MediaUploadResult = {
   path: string;
   mimeType: string;
   sizeBytes: number;
+  storage: 'supabase' | 'local';
 };
 
 @Injectable()
 export class MediaService {
   private readonly uploadsRoot = path.resolve(process.cwd(), 'uploads');
+  private readonly supabaseUrl = (process.env.SUPABASE_URL?.trim() ?? '').replace(
+    /\/$/,
+    '',
+  );
+  private readonly serviceRoleKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? '';
+  private readonly bucket =
+    process.env.SUPABASE_STORAGE_BUCKET?.trim() || 'assets';
   private readonly publicBaseUrl = (
-    process.env.MEDIA_PUBLIC_URL ??
-    process.env.API_PUBLIC_URL ??
+    process.env.MEDIA_PUBLIC_URL?.trim() ||
+    process.env.API_PUBLIC_URL?.trim() ||
     `http://localhost:${process.env.PORT ?? 4000}`
   ).replace(/\/$/, '');
 
+  isSupabaseConfigured(): boolean {
+    return Boolean(this.supabaseUrl && this.serviceRoleKey);
+  }
+
   getStatus() {
+    const supabase = this.isSupabaseConfigured();
     return {
-      configured: true,
-      storage: 'local',
+      configured: supabase || !process.env.VERCEL,
+      storage: supabase ? 'supabase' : 'local',
+      bucket: this.bucket,
       maxBytes: MAX_UPLOAD_BYTES,
       allowedFormats: ['jpg', 'png', 'webp', 'gif', 'avif'],
     };
@@ -129,6 +146,23 @@ export class MediaService {
       throw new BadRequestException('Invalid media filename');
     }
     return filename;
+  }
+
+  private buildObjectPath(folder: string, ext: string): string {
+    const now = new Date();
+    const ym = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+    return `${folder}/${ym}/${randomUUID()}.${ext}`;
+  }
+
+  private extractSupabaseObjectPath(urlOrPath: string): string | null {
+    const marker = `/storage/v1/object/public/${this.bucket}/`;
+    const idx = urlOrPath.indexOf(marker);
+    const candidate = idx !== -1 ? urlOrPath.slice(idx + marker.length) : urlOrPath;
+    const clean = candidate.replace(/^\/+/, '');
+    if (!clean || clean.includes('..') || !/^[a-z0-9/_-]+\.(jpg|jpeg|png|webp|gif|avif)$/i.test(clean)) {
+      return null;
+    }
+    return clean;
   }
 
   async uploadImage(
@@ -150,9 +184,49 @@ export class MediaService {
     }
 
     const safeFolder = this.sanitizeFolder(folder);
+
+    // Prefer Supabase Storage whenever configured (required on Vercel serverless).
+    if (this.isSupabaseConfigured()) {
+      const objectPath = this.buildObjectPath(safeFolder, detected.ext);
+      const endpoint = `${this.supabaseUrl}/storage/v1/object/${encodeURIComponent(this.bucket)}/${objectPath}`;
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${this.serviceRoleKey}`,
+          apikey: this.serviceRoleKey,
+          'Content-Type': detected.mime,
+          'Cache-Control': 'max-age=31536000',
+          'x-upsert': 'false',
+        },
+        body: new Uint8Array(file.buffer),
+      });
+
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        throw new InternalServerErrorException(
+          `Supabase Storage upload failed (${res.status}): ${errBody || res.statusText}`,
+        );
+      }
+
+      return {
+        url: `${this.supabaseUrl}/storage/v1/object/public/${this.bucket}/${objectPath}`,
+        path: objectPath,
+        mimeType: detected.mime,
+        sizeBytes: file.buffer.length,
+        storage: 'supabase',
+      };
+    }
+
+    if (process.env.VERCEL) {
+      throw new ServiceUnavailableException(
+        'Supabase Storage is not configured. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and SUPABASE_STORAGE_BUCKET on this Vercel API project.',
+      );
+    }
+
+    // Local filesystem fallback for offline dev only.
     const dir = path.join(this.uploadsRoot, safeFolder);
     await mkdir(dir, { recursive: true });
-
     const filename = `${randomUUID()}.${detected.ext}`;
     const fullPath = path.resolve(dir, filename);
     if (!fullPath.startsWith(this.uploadsRoot + path.sep)) {
@@ -160,13 +234,13 @@ export class MediaService {
     }
 
     await writeFile(fullPath, file.buffer);
-
     const objectPath = `${safeFolder}/${filename}`;
     return {
       url: `${this.publicBaseUrl}/media/file/${objectPath}`,
       path: objectPath,
       mimeType: detected.mime,
       sizeBytes: file.buffer.length,
+      storage: 'local',
     };
   }
 
@@ -197,6 +271,34 @@ export class MediaService {
       throw new BadRequestException('Media path or URL is required.');
     }
 
+    // Supabase Storage object removal
+    if (
+      this.isSupabaseConfigured() &&
+      (trimmed.includes(`/storage/v1/object/public/${this.bucket}/`) ||
+        trimmed.split('/').length === 3)
+    ) {
+      const objectPath = this.extractSupabaseObjectPath(trimmed);
+      if (!objectPath) {
+        throw new BadRequestException('Invalid Supabase media path.');
+      }
+      const endpoint = `${this.supabaseUrl}/storage/v1/object/${encodeURIComponent(this.bucket)}/${objectPath}`;
+      const res = await fetch(endpoint, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${this.serviceRoleKey}`,
+          apikey: this.serviceRoleKey,
+        },
+      });
+      if (!res.ok && res.status !== 404) {
+        const errBody = await res.text().catch(() => '');
+        throw new InternalServerErrorException(
+          `Supabase Storage delete failed (${res.status}): ${errBody || res.statusText}`,
+        );
+      }
+      return { ok: true };
+    }
+
+    // Local fallback deletion
     const marker = '/media/file/';
     const idx = trimmed.indexOf(marker);
     const rel = idx !== -1 ? trimmed.slice(idx + marker.length) : trimmed;
@@ -207,7 +309,6 @@ export class MediaService {
     const [folder, filename] = parts;
     const safeFolder = this.sanitizeFolder(folder);
     const safeName = this.sanitizeFilename(filename!);
-
     const fullPath = path.resolve(this.uploadsRoot, safeFolder, safeName);
     if (!fullPath.startsWith(this.uploadsRoot + path.sep)) {
       throw new BadRequestException('Invalid media path.');
