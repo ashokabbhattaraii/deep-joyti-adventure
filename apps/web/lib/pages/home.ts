@@ -112,7 +112,10 @@ function buildLocalHome(locale: Locale) {
       locale,
     ),
     activities: localize(
-      pickInOrder(localActivities, homeActivities, (a) => a.slug),
+      [
+        ...pickInOrder(localActivities, homeActivities, (a) => a.slug),
+        ...localActivities.filter((a) => !homeActivities.includes(a.slug)),
+      ],
       locale,
     ),
     vehicles: localize(localVehicles, locale),

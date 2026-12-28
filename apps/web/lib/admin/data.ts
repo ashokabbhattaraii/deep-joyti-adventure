@@ -120,6 +120,8 @@ export type AdminActivityRow = {
   summary: string;
   goodToKnow: string[];
   photoKey: string;
+  previewSrc: string;
+  focus: string | null;
 };
 
 export type AdminCategoryRow = {
@@ -405,18 +407,23 @@ export async function getAdminFleet(): Promise<{
 export async function getAdminActivities(): Promise<AdminActivityRow[]> {
   await requireAdminSession();
   const activities = await apiFetch<ApiActivity[]>("/activities");
-  return activities.map((a) => ({
-    slug: a.slug,
-    name: a.name.en,
-    location: a.location.en,
-    duration: a.duration.en,
-    difficulty: a.difficulty ?? null,
-    priceNpr: a.priceNpr,
-    sample: a.sample,
-    summary: a.summary.en,
-    goodToKnow: a.goodToKnow.en,
-    photoKey: a.photoKey,
-  }));
+  return activities.map((a) => {
+    const resolved = resolveApiPhoto(a.photo);
+    return {
+      slug: a.slug,
+      name: a.name.en,
+      location: a.location.en,
+      duration: a.duration.en,
+      difficulty: a.difficulty ?? null,
+      priceNpr: a.priceNpr,
+      sample: a.sample,
+      summary: a.summary.en,
+      goodToKnow: a.goodToKnow.en,
+      photoKey: a.photoKey,
+      previewSrc: resolved.src.src,
+      focus: a.photo.focus ?? null,
+    };
+  });
 }
 
 export async function getAdminCategories(

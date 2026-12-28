@@ -145,11 +145,16 @@ export class HomeService {
       popularTours: allTours.filter((t) => t.featured),
       destinations: allDestinations,
       treks: allTours.filter((t) => t.category === 'trekking'),
-      activities: pickInOrder(
-        allActivities,
-        cfg.homeActivities ?? [],
-        (a) => a.slug,
-      ),
+      activities: [
+        ...pickInOrder(
+          allActivities,
+          cfg.homeActivities ?? [],
+          (a) => a.slug,
+        ),
+        ...allActivities.filter(
+          (a) => !(cfg.homeActivities ?? []).includes(a.slug),
+        ),
+      ],
       vehicles: allVehicles,
       sightseeing: allTours.filter((t) => t.category === 'sightseeing'),
       hotels: allHotels,

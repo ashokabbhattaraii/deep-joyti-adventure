@@ -571,6 +571,8 @@ export type ActivityFormInput = {
   goodToKnowEn?: string;
   sample: boolean;
   photoKey: string;
+  remoteUrl?: string;
+  focus?: string;
 };
 
 export async function createActivityAction(
@@ -579,7 +581,31 @@ export async function createActivityAction(
   await requireAdminSession();
   const slug = slugify(input.slug || input.nameEn);
   if (!slug) return { ok: false, error: "Name or slug is required." };
+  let photoKey = input.photoKey || "paragliding";
   try {
+    if (input.remoteUrl?.trim()) {
+      photoKey = slugify(`activity-${slug}`);
+      await apiFetch("/photos", {
+        method: "POST",
+        admin: true,
+        body: JSON.stringify({
+          key: photoKey,
+          url: input.remoteUrl.trim(),
+          alt: loc(input.nameEn),
+          creditAuthor: "Deep Jyoti Adventure",
+          creditLicense: "Proprietary",
+          creditUrl: input.remoteUrl.trim(),
+          focus: input.focus || null,
+        }),
+      });
+    } else if (input.focus && photoKey) {
+      await apiFetch(`/photos/${encodeURIComponent(photoKey)}`, {
+        method: "PATCH",
+        admin: true,
+        body: JSON.stringify({ focus: input.focus }),
+      }).catch(() => undefined);
+    }
+
     await apiFetch("/activities", {
       method: "POST",
       admin: true,
@@ -593,7 +619,7 @@ export async function createActivityAction(
         sample: input.sample,
         summary: loc(input.summaryEn),
         goodToKnow: locList(input.goodToKnowEn || "Weather permitting"),
-        photoKey: input.photoKey || "paragliding",
+        photoKey,
       }),
     });
     revalidateCatalog();
@@ -619,10 +645,35 @@ export async function updateActivityAction(
   if (input.summaryEn !== undefined) payload.summary = loc(input.summaryEn);
   if (input.goodToKnowEn !== undefined)
     payload.goodToKnow = locList(input.goodToKnowEn);
-  if (input.photoKey !== undefined && input.photoKey)
-    payload.photoKey = input.photoKey;
 
   try {
+    let resolvedPhotoKey = input.photoKey;
+    if (input.remoteUrl?.trim()) {
+      const nextKey = slugify(`activity-${slug}-${Date.now()}`);
+      await apiFetch("/photos", {
+        method: "POST",
+        admin: true,
+        body: JSON.stringify({
+          key: nextKey,
+          url: input.remoteUrl.trim(),
+          alt: loc(input.nameEn || slug),
+          creditAuthor: "Deep Jyoti Adventure",
+          creditLicense: "Proprietary",
+          creditUrl: input.remoteUrl.trim(),
+          focus: input.focus || null,
+        }),
+      });
+      resolvedPhotoKey = nextKey;
+    } else if (input.focus && resolvedPhotoKey) {
+      await apiFetch(`/photos/${encodeURIComponent(resolvedPhotoKey)}`, {
+        method: "PATCH",
+        admin: true,
+        body: JSON.stringify({ focus: input.focus }),
+      }).catch(() => undefined);
+    }
+
+    if (resolvedPhotoKey) payload.photoKey = resolvedPhotoKey;
+
     await apiFetch(`/activities/${encodeURIComponent(slug)}`, {
       method: "PATCH",
       admin: true,
