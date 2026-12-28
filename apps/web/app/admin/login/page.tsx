@@ -57,8 +57,7 @@ export default async function AdminLoginPage() {
         </div>
 
         <p className="mt-5 text-center text-xs text-ink-muted">
-          Protected with database-backed HttpOnly sessions and scrypt password
-          hashing.
+          Protected admin portal for authorized Deep Jyoti Adventure staff.
         </p>
       </main>
 

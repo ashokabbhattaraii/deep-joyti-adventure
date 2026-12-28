@@ -534,7 +534,7 @@ export function DestinationEditor({
             </h2>
 
             <ImageUploadField
-              label="Upload cover image (Supabase Storage) or paste URL"
+              label="Upload cover image or paste URL"
               folder="destinations"
               value={uploadedCoverUrl}
               onChange={(url) => setUploadedCoverUrl(url)}

@@ -17,7 +17,7 @@ export default async function AdminUsersPage() {
       <AdminPageHeader
         meta="Access Control"
         title="Users"
-        description="Manage admin, editor, and viewer accounts with database-backed sessions."
+        description="Manage admin, editor, and viewer accounts and their permissions."
       />
       <UsersView users={users} currentUserId={session.id} />
     </div>

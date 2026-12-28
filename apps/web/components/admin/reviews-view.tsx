@@ -216,7 +216,7 @@ export function ReviewsView({
     const ok = await confirm({
       title: "Delete guest review?",
       description:
-        "This review will be permanently removed from the database and public site.",
+        "This review will be permanently removed from the site.",
       itemName: item.name,
       confirmLabel: "Delete review",
       tone: "danger",

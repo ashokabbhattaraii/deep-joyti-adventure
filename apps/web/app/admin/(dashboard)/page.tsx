@@ -231,11 +231,8 @@ export default async function AdminOverviewPage() {
             </div>
             {inquiries.length === 0 ? (
               <p className="mt-4 rounded-control border border-dashed border-line bg-surface-muted/40 p-4 text-sm text-ink-muted">
-                No stored inquiries yet. Connect a database (e.g. Supabase) in{" "}
-                <code className="font-mono text-xs text-ink">
-                  lib/inquiries/store.ts
-                </code>{" "}
-                to persist form submissions.
+                No inquiries yet. New trip requests submitted from your website
+                forms will appear here automatically.
               </p>
             ) : (
               <ul className="mt-4 divide-y divide-line">

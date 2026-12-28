@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
-  Database,
   Inbox,
   Mail,
   MessageCircle,
@@ -201,11 +200,6 @@ export function InquiriesView({
           ready for one-click WhatsApp, phone, or email follow-up.
         </p>
         <div className="mx-auto mt-5 flex flex-wrap items-center justify-center gap-3">
-          <div className="inline-flex items-center gap-2 rounded-control border border-line bg-surface-muted px-3.5 py-2 text-xs text-ink-muted">
-            <Database className="size-3.5" aria-hidden />
-            API endpoint:{" "}
-            <code className="font-mono text-ink">/inquiries</code>
-          </div>
           <Link
             href="/admin/tours"
             className="inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
