@@ -56,7 +56,8 @@ function FilteredTours({ tours, destinations, category }: TourExplorerProps) {
       (!active.destination ||
         tour.destinations.some((slug) => slug === active.destination)) &&
       within(tour.days, durations, active.duration) &&
-      within(tour.priceNpr, prices, active.price),
+      (!tours.some((t) => t.priceNpr !== null && t.priceNpr > 0) ||
+        within(tour.priceNpr, prices, active.price)),
   );
 
   function update(next: Partial<Record<FilterName, string>>) {
@@ -71,7 +72,10 @@ function FilteredTours({ tours, destinations, category }: TourExplorerProps) {
 
   const clear = () =>
     update(Object.fromEntries(filterNames.map((name) => [name, ""])));
-  const filtered = filterNames.some((name) => params.get(name));
+  const hasAnyPrice = tours.some((t) => t.priceNpr !== null && t.priceNpr > 0);
+  const filtered = filterNames.some(
+    (name) => (name !== "price" || hasAnyPrice) && params.get(name),
+  );
 
   const selects = [
     {
@@ -99,15 +103,19 @@ function FilteredTours({ tours, destinations, category }: TourExplorerProps) {
         ["long", t("durationLong")],
       ],
     },
-    {
-      name: "price" as const,
-      options: [
-        ["", t("any")],
-        ["low", t("priceLow")],
-        ["mid", t("priceMid")],
-        ["high", t("priceHigh")],
-      ],
-    },
+    ...(hasAnyPrice
+      ? [
+          {
+            name: "price" as const,
+            options: [
+              ["", t("any")],
+              ["low", t("priceLow")],
+              ["mid", t("priceMid")],
+              ["high", t("priceHigh")],
+            ],
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -115,7 +123,11 @@ function FilteredTours({ tours, destinations, category }: TourExplorerProps) {
       <div
         role="group"
         aria-label={t("filters")}
-        className="grid grid-cols-2 gap-4 rounded-panel bg-surface-muted p-4 sm:p-6 lg:grid-cols-4"
+        className={
+          hasAnyPrice
+            ? "grid grid-cols-2 gap-4 rounded-panel bg-surface-muted p-4 sm:p-6 lg:grid-cols-4"
+            : "grid grid-cols-1 gap-4 rounded-panel bg-surface-muted p-4 sm:grid-cols-3 sm:p-6"
+        }
       >
         {selects.map(({ name, options }) => (
           <Field key={name} id={`filter-${name}`} label={t(name)}>

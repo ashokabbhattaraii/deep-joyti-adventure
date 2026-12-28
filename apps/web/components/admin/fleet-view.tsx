@@ -1,30 +1,36 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   Briefcase,
   Building2,
   Car,
+  CheckCircle2,
   Clock,
   RotateCcw,
   Search,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
 import { cn } from "@repo/ui";
 import { AdminDrawer } from "@/components/admin/admin-drawer";
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import { CopyButton } from "@/components/admin/copy-button";
 import { ExportCsvButton } from "@/components/admin/export-csv-button";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { deleteHotelAction, deleteVehicleAction } from "@/lib/admin/actions";
 import type { AdminHotelRow, AdminVehicleRow } from "@/lib/admin/data";
 
 type FleetTab = "vehicles" | "hotels";
 type StatusFilter = "all" | "live" | "sample";
 
 function formatNpr(amount: number | null) {
-  return amount !== null
+  return amount !== null && amount > 0
     ? `NPR ${amount.toLocaleString("en-US")}`
-    : "On request";
+    : "DM for price";
 }
 
 export function FleetView({
@@ -38,6 +44,13 @@ export function FleetView({
   initialTab?: FleetTab;
   initialQuery?: string;
 }) {
+  const router = useRouter();
+  const confirm = useConfirm();
+  const [pending, startTransition] = useTransition();
+  const [feedback, setFeedback] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
   const [tab, setTab] = useState<FleetTab>(initialTab);
   const [query, setQuery] = useState(initialQuery);
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -94,8 +107,72 @@ export function FleetView({
     setStatus("all");
   }
 
+  async function handleDeleteVehicle(vehicle: AdminVehicleRow) {
+    const ok = await confirm({
+      title: "Delete vehicle?",
+      description:
+        "This vehicle will be permanently removed from your fleet listing.",
+      itemName: vehicle.name,
+      confirmLabel: "Delete vehicle",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await deleteVehicleAction(vehicle.slug);
+      if (!res.ok) {
+        setFeedback({ type: "err", text: res.error });
+        return;
+      }
+      if (selectedVehicle?.slug === vehicle.slug) setSelectedVehicle(null);
+      setFeedback({ type: "ok", text: `Deleted "${vehicle.name}".` });
+      router.refresh();
+    });
+  }
+
+  async function handleDeleteHotel(hotel: AdminHotelRow) {
+    const ok = await confirm({
+      title: "Delete hotel?",
+      description:
+        "This hotel will be permanently removed from the public site.",
+      itemName: hotel.name,
+      confirmLabel: "Delete hotel",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await deleteHotelAction(hotel.slug);
+      if (!res.ok) {
+        setFeedback({ type: "err", text: res.error });
+        return;
+      }
+      if (selectedHotel?.slug === hotel.slug) setSelectedHotel(null);
+      setFeedback({ type: "ok", text: `Deleted "${hotel.name}".` });
+      router.refresh();
+    });
+  }
+
   return (
     <div className="space-y-4">
+      {feedback && (
+        <div
+          role="alert"
+          className={cn(
+            "flex items-center gap-2 rounded-control border px-4 py-3 text-sm",
+            feedback.type === "ok"
+              ? "border-success/30 bg-success-soft text-success"
+              : "border-danger/30 bg-danger-soft text-danger",
+          )}
+        >
+          {feedback.type === "ok" ? (
+            <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+          ) : (
+            <AlertCircle className="size-4 shrink-0" aria-hidden />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
       {/* Tabs */}
       <div
         role="tablist"
@@ -279,6 +356,7 @@ export function FleetView({
                   <th className="px-5 py-3">Best For</th>
                   <th className="px-5 py-3">Rate / Day</th>
                   <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -310,6 +388,21 @@ export function FleetView({
                       >
                         {vehicle.sample ? "Sample" : "Live"}
                       </StatusBadge>
+                    </td>
+                    <td
+                      className="px-5 py-3.5 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => handleDeleteVehicle(vehicle)}
+                        aria-label={`Delete ${vehicle.name}`}
+                        title="Delete vehicle"
+                        className="inline-grid size-7 cursor-pointer place-items-center rounded-control border border-line bg-surface text-danger hover:bg-danger-soft disabled:opacity-40"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden />
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -362,6 +455,7 @@ export function FleetView({
                   <th className="px-5 py-3">Type</th>
                   <th className="px-5 py-3">Rate / Night</th>
                   <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -388,6 +482,21 @@ export function FleetView({
                       >
                         {hotel.sample ? "Sample" : "Live"}
                       </StatusBadge>
+                    </td>
+                    <td
+                      className="px-5 py-3.5 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => handleDeleteHotel(hotel)}
+                        aria-label={`Delete ${hotel.name}`}
+                        title="Delete hotel"
+                        className="inline-grid size-7 cursor-pointer place-items-center rounded-control border border-line bg-surface text-danger hover:bg-danger-soft disabled:opacity-40"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden />
+                      </button>
                     </td>
                   </tr>
                 ))}

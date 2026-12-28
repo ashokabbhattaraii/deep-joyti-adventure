@@ -17,6 +17,7 @@ import {
   CategoryManager,
   type AdminCategory,
 } from "@/components/admin/category-manager";
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import { ImagePositionField } from "@/components/admin/image-position-field";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -48,6 +49,7 @@ export function GalleryView({
   photoKeys: string[];
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [filter, setFilter] = useState("all");
   const [feedback, setFeedback] = useState<{
@@ -166,8 +168,16 @@ export function GalleryView({
     });
   }
 
-  function handleDelete(item: AdminGalleryRow) {
-    if (!window.confirm(`Remove gallery item "${item.alt || item.id}"?`)) return;
+  async function handleDelete(item: AdminGalleryRow) {
+    const ok = await confirm({
+      title: "Remove gallery photo?",
+      description:
+        "This photo will be removed from the public gallery.",
+      itemName: item.alt || item.id,
+      confirmLabel: "Remove photo",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deleteGalleryItemAction(item.id);
       if (!res.ok) {

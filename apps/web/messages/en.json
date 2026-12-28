@@ -85,7 +85,7 @@
     "perPerson": "per person",
     "perDay": "per day",
     "perNight": "per night",
-    "priceOnRequest": "Price on request",
+    "priceOnRequest": "DM for price",
     "price": "NPR {amount}",
     "days": "{count, plural, one {# day} other {# days}}",
     "metres": "{value, number} m",

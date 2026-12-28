@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -10,10 +11,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { hashToken } from './password.util.js';
 
 /**
- * Protects write/admin endpoints.
- * Accepts either:
- *  1. Matching `x-admin-api-key` header (when ADMIN_API_KEY is configured), or
- *  2. A valid `Authorization: Bearer <token>` session belonging to an active admin/editor.
+ * Protects admin endpoints with clear role-based access control:
+ *  - `x-admin-api-key` header (server-to-server, full access when configured)
+ *  - `Authorization: Bearer <token>` session for active users:
+ *      - `admin`: full read/write access including user management
+ *      - `editor`: full read + content/media/review/inquiry write access (cannot mutate `/users`)
+ *      - `viewer`: read-only (`GET`/`HEAD`) access to admin views
  */
 @Injectable()
 export class AdminApiKeyGuard implements CanActivate {
@@ -36,24 +39,57 @@ export class AdminApiKeyGuard implements CanActivate {
     const authHeader = req.header('authorization');
     if (authHeader?.startsWith('Bearer ')) {
       const token = authHeader.slice(7).trim();
-      if (token) {
-        const tokenHash = hashToken(token);
-        const { rows } = await this.prisma.query<{
-          role: string;
-          isActive: boolean;
-        }>(
-          `SELECT u."role", u."isActive"
-           FROM "Session" s
-           JOIN "User" u ON u."id" = s."userId"
-           WHERE s."tokenHash" = $1 AND s."expiresAt" > now()`,
-          [tokenHash],
-        );
-        const user = rows[0];
-        if (user && user.isActive && (user.role === 'admin' || user.role === 'editor')) {
+      if (!token) {
+        throw new UnauthorizedException('Invalid or expired session');
+      }
+
+      const tokenHash = hashToken(token);
+      const { rows } = await this.prisma.query<{
+        role: string;
+        isActive: boolean;
+      }>(
+        `SELECT u."role", u."isActive"
+         FROM "Session" s
+         JOIN "User" u ON u."id" = s."userId"
+         WHERE s."tokenHash" = $1 AND s."expiresAt" > now()`,
+        [tokenHash],
+      );
+      const user = rows[0];
+      if (!user || !user.isActive) {
+        throw new UnauthorizedException('Invalid or expired session');
+      }
+
+      const role = user.role;
+      const method = (req.method || 'GET').toUpperCase();
+      const isRead = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
+      const path = (req.originalUrl || req.url || '').split('?')[0] ?? '';
+      const isUsersMutation = !isRead && /^\/users(\/|$)/.test(path);
+
+      if (role === 'admin') {
+        return true;
+      }
+
+      if (role === 'editor') {
+        if (isUsersMutation) {
+          throw new ForbiddenException(
+            'Only admins can create, edit, or delete user accounts.',
+          );
+        }
+        return true;
+      }
+
+      if (role === 'viewer') {
+        if (isRead) {
           return true;
         }
+        throw new ForbiddenException(
+          'Your role (viewer) has read-only access.',
+        );
       }
-      throw new UnauthorizedException('Invalid or expired session');
+
+      throw new ForbiddenException(
+        `Your role (${role}) does not have permission for this action.`,
+      );
     }
 
     if (!expectedKey) {

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Button, cn } from "@repo/ui";
 import { CopyButton } from "@/components/admin/copy-button";
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import { ImagePositionField } from "@/components/admin/image-position-field";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import {
@@ -74,6 +75,7 @@ export function DestinationEditor({
   photoOptions: AdminPhotoOption[];
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
   const [feedback, setFeedback] = useState<{
@@ -226,15 +228,17 @@ export function DestinationEditor({
     });
   }
 
-  function handleDelete() {
+  async function handleDelete() {
     if (!initial) return;
-    if (
-      !window.confirm(
-        `Delete "${initial.name}" permanently? Linked tours will keep working without this destination.`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: "Delete destination?",
+      description:
+        "This permanently removes the destination guide. Linked tours will keep working without this destination.",
+      itemName: initial.name,
+      confirmLabel: "Delete destination",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deleteDestinationAction(initial.slug);
       if (!res.ok) {

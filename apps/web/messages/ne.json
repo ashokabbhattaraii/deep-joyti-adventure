@@ -85,7 +85,7 @@
     "perPerson": "प्रति व्यक्ति",
     "perDay": "प्रति दिन",
     "perNight": "प्रति रात",
-    "priceOnRequest": "मूल्य सोध्नुहोस्",
+    "priceOnRequest": "मूल्यको लागि म्यासेज गर्नुहोस्",
     "price": "रु {amount}",
     "days": "{count, number, native} दिन",
     "metres": "{value, number, native} मिटर",

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -13,6 +14,14 @@ import {
   type Localized,
 } from '../common/validation.js';
 
+export type TestimonialStatus = 'pending' | 'approved' | 'rejected';
+
+const ALLOWED_STATUSES = new Set<TestimonialStatus>([
+  'pending',
+  'approved',
+  'rejected',
+]);
+
 type TestimonialRow = {
   id: number;
   itemId: string;
@@ -20,7 +29,11 @@ type TestimonialRow = {
   country: Localized;
   trip: Localized;
   quote: Localized;
+  rating: number;
+  status: TestimonialStatus;
+  pinned: boolean;
   sortOrder: number;
+  createdAt: Date;
 };
 
 export type TestimonialDto = {
@@ -29,7 +42,26 @@ export type TestimonialDto = {
   country: Localized;
   trip: Localized;
   quote: Localized;
+  rating: number;
+  status: TestimonialStatus;
+  pinned: boolean;
+  createdAt: string;
 };
+
+function clampRating(value: unknown, fallback = 5): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(1, Math.min(5, Math.round(value)));
+}
+
+function parseStatus(
+  value: unknown,
+  fallback: TestimonialStatus,
+): TestimonialStatus {
+  if (typeof value === 'string' && ALLOWED_STATUSES.has(value as TestimonialStatus)) {
+    return value as TestimonialStatus;
+  }
+  return fallback;
+}
 
 @Injectable()
 export class TestimonialsService {
@@ -42,14 +74,109 @@ export class TestimonialsService {
       country: row.country,
       trip: row.trip,
       quote: row.quote,
+      rating: clampRating(row.rating, 5),
+      status: parseStatus(row.status, 'approved'),
+      pinned: Boolean(row.pinned),
+      createdAt:
+        row.createdAt instanceof Date
+          ? row.createdAt.toISOString()
+          : String(row.createdAt ?? ''),
     };
   }
 
-  async findAll(): Promise<TestimonialDto[]> {
+  /** Public list: only admin-approved testimonials appear on the live site, pinned first. */
+  async findApproved(): Promise<TestimonialDto[]> {
     const { rows } = await this.prisma.query<TestimonialRow>(
-      `SELECT * FROM "Testimonial" ORDER BY "sortOrder" ASC, "id" ASC`,
+      `SELECT * FROM "Testimonial"
+       WHERE "status" = 'approved'
+       ORDER BY "pinned" DESC, "sortOrder" ASC, "id" DESC`,
     );
     return rows.map((r) => this.map(r));
+  }
+
+  /** Alias kept for internal callers such as HomeService. */
+  async findAll(): Promise<TestimonialDto[]> {
+    return this.findApproved();
+  }
+
+  /** Admin list: shows pending submissions first, then pinned approved reviews. */
+  async findAllForAdmin(): Promise<TestimonialDto[]> {
+    const { rows } = await this.prisma.query<TestimonialRow>(
+      `SELECT * FROM "Testimonial"
+       ORDER BY
+         CASE "status"
+           WHEN 'pending' THEN 0
+           WHEN 'approved' THEN 1
+           ELSE 2
+         END ASC,
+         "pinned" DESC,
+         "sortOrder" ASC,
+         "id" DESC`,
+    );
+    return rows.map((r) => this.map(r));
+  }
+
+  /** Public short review submission: always stored as 'pending' for moderation. */
+  async submitPublic(body: unknown): Promise<{ ok: true; id: string }> {
+    const d = requireObject(body);
+
+    // Honeypot spam trap — pretend success without persisting.
+    if (typeof d['website'] === 'string' && d['website'].trim().length > 0) {
+      return { ok: true, id: 'submitted' };
+    }
+
+    const name = typeof d['name'] === 'string' ? d['name'].trim() : '';
+    const countryText =
+      typeof d['country'] === 'string' && d['country'].trim()
+        ? d['country'].trim()
+        : 'Traveller';
+    const tripText =
+      typeof d['trip'] === 'string' && d['trip'].trim()
+        ? d['trip'].trim()
+        : 'Nepal trip';
+    const quoteText = typeof d['quote'] === 'string' ? d['quote'].trim() : '';
+
+    if (name.length < 2 || name.length > 80) {
+      throw new BadRequestException('Please enter your name (2–80 characters).');
+    }
+    if (quoteText.length < 8 || quoteText.length > 500) {
+      throw new BadRequestException(
+        'Please write a short review between 8 and 500 characters.',
+      );
+    }
+    if (countryText.length > 80 || tripText.length > 100) {
+      throw new BadRequestException('Country or trip name is too long.');
+    }
+
+    const rating = clampRating(Number(d['rating'] ?? 5), 5);
+    const slugBase = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 24) || 'guest';
+    const itemId = `rev-${slugBase}-${Date.now().toString(36)}-${Math.random()
+      .toString(36)
+      .slice(2, 6)}`;
+
+    const country: Localized = { en: countryText, ne: countryText };
+    const trip: Localized = { en: tripText, ne: tripText };
+    const quote: Localized = { en: quoteText, ne: quoteText };
+
+    await this.prisma.query<TestimonialRow>(
+      `INSERT INTO "Testimonial"
+         ("itemId", "name", "country", "trip", "quote", "rating", "status", "sortOrder", "updatedAt")
+       VALUES ($1, $2, $3::json, $4::json, $5::json, $6, 'pending', 0, now())`,
+      [
+        itemId,
+        name,
+        JSON.stringify(country),
+        JSON.stringify(trip),
+        JSON.stringify(quote),
+        rating,
+      ],
+    );
+
+    return { ok: true, id: itemId };
   }
 
   async create(body: unknown): Promise<TestimonialDto> {
@@ -59,12 +186,16 @@ export class TestimonialsService {
     const country = requireLocalized(d, 'country');
     const trip = requireLocalized(d, 'trip');
     const quote = requireLocalized(d, 'quote');
+    const rating = clampRating(Number(d['rating'] ?? 5), 5);
+    const status = parseStatus(d['status'], 'approved');
+    const pinned = Boolean(d['pinned']);
     const sortOrder = 'sortOrder' in d ? requireNumber(d, 'sortOrder') : 0;
 
     try {
       const { rows } = await this.prisma.query<TestimonialRow>(
-        `INSERT INTO "Testimonial" ("itemId", "name", "country", "trip", "quote", "sortOrder", "updatedAt")
-         VALUES ($1, $2, $3::json, $4::json, $5::json, $6, now())
+        `INSERT INTO "Testimonial"
+           ("itemId", "name", "country", "trip", "quote", "rating", "status", "pinned", "sortOrder", "updatedAt")
+         VALUES ($1, $2, $3::json, $4::json, $5::json, $6, $7, $8, $9, now())
          RETURNING *`,
         [
           itemId,
@@ -72,6 +203,9 @@ export class TestimonialsService {
           JSON.stringify(country),
           JSON.stringify(trip),
           JSON.stringify(quote),
+          rating,
+          status,
+          pinned,
           sortOrder,
         ],
       );
@@ -97,12 +231,17 @@ export class TestimonialsService {
     const country = 'country' in d ? requireLocalized(d, 'country') : cur.country;
     const trip = 'trip' in d ? requireLocalized(d, 'trip') : cur.trip;
     const quote = 'quote' in d ? requireLocalized(d, 'quote') : cur.quote;
+    const rating =
+      'rating' in d ? clampRating(Number(d['rating']), cur.rating) : cur.rating;
+    const status = 'status' in d ? parseStatus(d['status'], cur.status) : cur.status;
+    const pinned = 'pinned' in d ? Boolean(d['pinned']) : Boolean(cur.pinned);
     const sortOrder = 'sortOrder' in d ? requireNumber(d, 'sortOrder') : cur.sortOrder;
 
     const { rows } = await this.prisma.query<TestimonialRow>(
       `UPDATE "Testimonial"
        SET "name" = $2, "country" = $3::json, "trip" = $4::json,
-           "quote" = $5::json, "sortOrder" = $6, "updatedAt" = now()
+           "quote" = $5::json, "rating" = $6, "status" = $7,
+           "pinned" = $8, "sortOrder" = $9, "updatedAt" = now()
        WHERE "itemId" = $1
        RETURNING *`,
       [
@@ -111,6 +250,9 @@ export class TestimonialsService {
         JSON.stringify(country),
         JSON.stringify(trip),
         JSON.stringify(quote),
+        rating,
+        status,
+        pinned,
         sortOrder,
       ],
     );

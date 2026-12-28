@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { getApiBaseUrl } from "@/lib/api";
 import { getAdminSession } from "@/lib/auth/session";
 
@@ -20,7 +19,7 @@ const ALLOWED_FOLDERS = new Set([
  */
 export async function POST(req: NextRequest) {
   const origin = req.headers.get("origin");
-  const host = req.headers.get("host");
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   if (origin && host) {
     try {
       const originHost = new URL(origin).host;
@@ -38,8 +37,14 @@ export async function POST(req: NextRequest) {
   const session = await getAdminSession();
   if (!session) {
     return NextResponse.json(
-      { error: "Admin authentication required." },
+      { error: "Admin authentication required. Please sign in again." },
       { status: 401 },
+    );
+  }
+  if (session.role !== "admin" && session.role !== "editor") {
+    return NextResponse.json(
+      { error: `Your role (${session.role}) does not have permission to upload media.` },
+      { status: 403 },
     );
   }
 
@@ -71,14 +76,11 @@ export async function POST(req: NextRequest) {
   const upstreamForm = new FormData();
   upstreamForm.append("file", file, file.name);
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${session.token}`,
+  };
   if (process.env.ADMIN_API_KEY) {
     headers["x-admin-api-key"] = process.env.ADMIN_API_KEY;
-  }
-  const cookieStore = await cookies();
-  const token = cookieStore.get("dj_admin_session")?.value;
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
   }
 
   try {

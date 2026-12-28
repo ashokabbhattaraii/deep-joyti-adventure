@@ -31,6 +31,15 @@ type ItineraryDay = {
   altitude?: number;
 };
 
+export type TourStatus = 'published' | 'draft';
+
+function parseTourStatus(
+  value: unknown,
+  fallback: TourStatus = 'published',
+): TourStatus {
+  return value === 'draft' || value === 'published' ? value : fallback;
+}
+
 type TourRow = {
   id: number;
   slug: string;
@@ -44,6 +53,7 @@ type TourRow = {
   priceNpr: number | null;
   sample: boolean;
   featured: boolean;
+  status: TourStatus;
   difficulty: string | null;
   groupSizeMin: number;
   groupSizeMax: number;
@@ -71,6 +81,7 @@ export type TourDto = {
   priceNpr: number | null;
   sample: boolean;
   featured: boolean;
+  status: TourStatus;
   difficulty?: string;
   groupSize: { min: number; max: number };
   season: Localized;
@@ -90,6 +101,7 @@ export type TourFilter = {
   category?: string;
   destination?: string;
   featured?: boolean;
+  status?: TourStatus;
 };
 
 @Injectable()
@@ -112,6 +124,7 @@ export class ToursService {
       priceNpr: row.priceNpr,
       sample: row.sample,
       featured: row.featured,
+      status: parseTourStatus(row.status, 'published'),
       ...(row.difficulty ? { difficulty: row.difficulty } : {}),
       groupSize: { min: row.groupSizeMin, max: row.groupSizeMax },
       season: row.season,
@@ -146,6 +159,10 @@ export class ToursService {
     if (filter.featured !== undefined) {
       params.push(filter.featured);
       conditions.push(`"featured" = $${params.length}`);
+    }
+    if (filter.status) {
+      params.push(filter.status);
+      conditions.push(`"status" = $${params.length}`);
     }
 
     return {
@@ -194,9 +211,11 @@ export class ToursService {
     );
   }
 
-  async findOne(slug: string): Promise<TourDto> {
+  async findOne(slug: string, includeDraft = false): Promise<TourDto> {
     const { rows } = await this.prisma.query<TourRow>(
-      `SELECT * FROM "Tour" WHERE "slug" = $1`,
+      includeDraft
+        ? `SELECT * FROM "Tour" WHERE "slug" = $1`
+        : `SELECT * FROM "Tour" WHERE "slug" = $1 AND "status" = 'published'`,
       [slug],
     );
     const row = rows[0];
@@ -207,7 +226,7 @@ export class ToursService {
 
   async findRelated(slug: string, limit = 3): Promise<TourDto[]> {
     const current = await this.prisma.query<{ category: string }>(
-      `SELECT "category" FROM "Tour" WHERE "slug" = $1`,
+      `SELECT "category" FROM "Tour" WHERE "slug" = $1 AND "status" = 'published'`,
       [slug],
     );
     const row = current.rows[0];
@@ -216,7 +235,7 @@ export class ToursService {
     const safeLimit = Number.isFinite(limit) && limit > 0 ? Math.min(limit, 12) : 3;
     const { rows } = await this.prisma.query<TourRow>(
       `SELECT * FROM "Tour"
-       WHERE "slug" <> $1
+       WHERE "slug" <> $1 AND "status" = 'published'
        ORDER BY CASE WHEN "category" = $2 THEN 0 ELSE 1 END, "sortOrder" ASC, "id" ASC
        LIMIT $3`,
       [slug, row.category, safeLimit],
@@ -239,12 +258,19 @@ export class ToursService {
     const priceNpr = optionalNullableNumber(d, 'priceNpr') ?? null;
     const sample = optionalBoolean(d, 'sample') ?? false;
     const featured = optionalBoolean(d, 'featured') ?? false;
+    const status = parseTourStatus(d['status'], 'published');
     const difficulty = optionalString(d, 'difficulty') ?? null;
     const groupSize = (d.groupSize as { min?: number; max?: number } | undefined) ?? {};
     const groupSizeMin =
-      typeof groupSize.min === 'number' ? Math.trunc(groupSize.min) : 1;
-    const groupSizeMax =
-      typeof groupSize.max === 'number' ? Math.trunc(groupSize.max) : 12;
+      typeof groupSize.min === 'number' && Number.isFinite(groupSize.min)
+        ? Math.max(1, Math.trunc(groupSize.min))
+        : 1;
+    const groupSizeMax = Math.max(
+      groupSizeMin,
+      typeof groupSize.max === 'number' && Number.isFinite(groupSize.max)
+        ? Math.max(1, Math.trunc(groupSize.max))
+        : 12,
+    );
     const season = requireLocalized(d, 'season');
     const highlights = requireLocalized<string[]>(d, 'highlights');
     const included = requireLocalized<string[]>(d, 'included');
@@ -261,16 +287,16 @@ export class ToursService {
       const { rows } = await this.prisma.query<TourRow>(
         `INSERT INTO "Tour" (
            "slug", "category", "destinations", "place", "title", "summary",
-           "description", "days", "priceNpr", "sample", "featured", "difficulty",
+           "description", "days", "priceNpr", "sample", "featured", "status", "difficulty",
            "groupSizeMin", "groupSizeMax", "season", "highlights", "included",
            "excluded", "itinerary", "accommodation", "transport",
            "photoKey", "galleryKeys", "sortOrder", "updatedAt"
          ) VALUES (
            $1, $2, $3::text[], $4::json, $5::json, $6::json,
-           $7::json, $8, $9, $10, $11, $12,
-           $13, $14, $15::json, $16::json, $17::json,
-           $18::json, $19::json, $20::json, $21::json,
-           $22, $23::text[], $24, now()
+           $7::json, $8, $9, $10, $11, $12, $13,
+           $14, $15, $16::json, $17::json, $18::json,
+           $19::json, $20::json, $21::json, $22::json,
+           $23, $24::text[], $25, now()
          )
          RETURNING *`,
         [
@@ -285,6 +311,7 @@ export class ToursService {
           priceNpr,
           sample,
           featured,
+          status,
           difficulty,
           groupSizeMin,
           groupSizeMax,
@@ -335,12 +362,20 @@ export class ToursService {
     const sample = 'sample' in d ? optionalBoolean(d, 'sample') ?? cur.sample : cur.sample;
     const featured =
       'featured' in d ? optionalBoolean(d, 'featured') ?? cur.featured : cur.featured;
+    const status =
+      'status' in d ? parseTourStatus(d['status'], cur.status) : parseTourStatus(cur.status, 'published');
     const difficulty =
       'difficulty' in d ? optionalString(d, 'difficulty') ?? null : cur.difficulty;
     const groupSizeMin =
-      typeof groupSize?.min === 'number' ? Math.trunc(groupSize.min) : cur.groupSizeMin;
-    const groupSizeMax =
-      typeof groupSize?.max === 'number' ? Math.trunc(groupSize.max) : cur.groupSizeMax;
+      typeof groupSize?.min === 'number' && Number.isFinite(groupSize.min)
+        ? Math.max(1, Math.trunc(groupSize.min))
+        : cur.groupSizeMin;
+    const groupSizeMax = Math.max(
+      groupSizeMin,
+      typeof groupSize?.max === 'number' && Number.isFinite(groupSize.max)
+        ? Math.max(1, Math.trunc(groupSize.max))
+        : cur.groupSizeMax,
+    );
     const season = 'season' in d ? requireLocalized(d, 'season') : cur.season;
     const highlights =
       'highlights' in d
@@ -365,11 +400,11 @@ export class ToursService {
        SET "category" = $2, "destinations" = $3::text[], "place" = $4::json,
            "title" = $5::json, "summary" = $6::json, "description" = $7::json,
            "days" = $8, "priceNpr" = $9, "sample" = $10, "featured" = $11,
-           "difficulty" = $12, "groupSizeMin" = $13, "groupSizeMax" = $14,
-           "season" = $15::json, "highlights" = $16::json, "included" = $17::json,
-           "excluded" = $18::json, "itinerary" = $19::json,
-           "accommodation" = $20::json, "transport" = $21::json,
-           "photoKey" = $22, "galleryKeys" = $23::text[], "sortOrder" = $24,
+           "status" = $12, "difficulty" = $13, "groupSizeMin" = $14, "groupSizeMax" = $15,
+           "season" = $16::json, "highlights" = $17::json, "included" = $18::json,
+           "excluded" = $19::json, "itinerary" = $20::json,
+           "accommodation" = $21::json, "transport" = $22::json,
+           "photoKey" = $23, "galleryKeys" = $24::text[], "sortOrder" = $25,
            "updatedAt" = now()
        WHERE "slug" = $1
        RETURNING *`,
@@ -385,6 +420,7 @@ export class ToursService {
         priceNpr,
         sample,
         featured,
+        status,
         difficulty,
         groupSizeMin,
         groupSizeMax,

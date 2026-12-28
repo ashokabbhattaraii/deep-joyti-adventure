@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@repo/ui";
 import { AdminDrawer } from "@/components/admin/admin-drawer";
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import { StatusBadge } from "@/components/admin/status-badge";
 import {
   createUserAction,
@@ -32,6 +33,7 @@ export function UsersView({
   currentUserId: number;
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
@@ -92,8 +94,16 @@ export function UsersView({
     });
   }
 
-  function handleDelete(user: AdminUserRow) {
-    if (!window.confirm(`Delete user "${user.email}"?`)) return;
+  async function handleDelete(user: AdminUserRow) {
+    const ok = await confirm({
+      title: "Delete admin user?",
+      description:
+        "This account will immediately lose access to the admin console. This cannot be undone.",
+      itemName: user.email,
+      confirmLabel: "Delete user",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deleteUserAction(user.id);
       if (!res.ok) {
@@ -105,7 +115,18 @@ export function UsersView({
     });
   }
 
-  function handleToggleActive(user: AdminUserRow) {
+  async function handleToggleActive(user: AdminUserRow) {
+    if (user.isActive) {
+      const ok = await confirm({
+        title: "Disable user account?",
+        description:
+          "This user will not be able to sign in until re-enabled.",
+        itemName: user.email,
+        confirmLabel: "Disable account",
+        tone: "warning",
+      });
+      if (!ok) return;
+    }
     startTransition(async () => {
       const res = await updateUserAction(user.id, {
         isActive: !user.isActive,

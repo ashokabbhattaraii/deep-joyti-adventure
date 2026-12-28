@@ -140,9 +140,9 @@ export default async function AdminOverviewPage() {
                       {tour.days}d
                     </td>
                     <td className="px-5 py-3 tabular-nums text-ink-muted whitespace-nowrap">
-                      {tour.priceNpr !== null
+                      {tour.priceNpr !== null && tour.priceNpr > 0
                         ? `NPR ${tour.priceNpr.toLocaleString("en-US")}`
-                        : "On request"}
+                        : "DM for price"}
                     </td>
                     <td className="px-5 py-3">
                       <StatusBadge

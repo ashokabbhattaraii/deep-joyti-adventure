@@ -15,9 +15,23 @@ import { TestimonialsService } from './testimonials.service.js';
 export class TestimonialsController {
   constructor(private readonly testimonialsService: TestimonialsService) {}
 
+  /** Public endpoint: returns only approved reviews for the website. */
   @Get()
   findAll() {
-    return this.testimonialsService.findAll();
+    return this.testimonialsService.findApproved();
+  }
+
+  /** Admin endpoint: returns pending, approved, and rejected reviews. */
+  @Get('all')
+  @UseGuards(AdminApiKeyGuard)
+  findAllForAdmin() {
+    return this.testimonialsService.findAllForAdmin();
+  }
+
+  /** Public endpoint: accepts short guest feedback queued for admin approval. */
+  @Post('submit')
+  submitPublic(@Body() body: unknown) {
+    return this.testimonialsService.submitPublic(body);
   }
 
   @Post()

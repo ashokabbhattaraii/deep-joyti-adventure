@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Button, cn } from "@repo/ui";
 import { AdminDrawer } from "@/components/admin/admin-drawer";
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import { CopyButton } from "@/components/admin/copy-button";
 import { ExportCsvButton } from "@/components/admin/export-csv-button";
 import { StatusBadge, type StatusTone } from "@/components/admin/status-badge";
@@ -108,6 +109,7 @@ export function InquiriesView({
   inquiries: AdminInquiryRow[];
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -145,8 +147,16 @@ export function InquiriesView({
     });
   }
 
-  function handleDelete(reference: string) {
-    if (!window.confirm(`Delete inquiry ${reference}?`)) return;
+  async function handleDelete(reference: string) {
+    const ok = await confirm({
+      title: "Delete inquiry?",
+      description:
+        "This customer inquiry record will be permanently deleted from the inbox.",
+      itemName: reference,
+      confirmLabel: "Delete inquiry",
+      tone: "danger",
+    });
+    if (!ok) return;
     setFeedback(null);
     startTransition(async () => {
       const res = await deleteInquiryAction(reference);

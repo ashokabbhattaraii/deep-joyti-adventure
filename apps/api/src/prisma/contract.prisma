@@ -81,6 +81,7 @@ model Tour {
   priceNpr      Int?
   sample        Boolean  @default(false)
   featured      Boolean  @default(false)
+  status        String   @default("published")
   difficulty    String?
   groupSizeMin  Int      @default(1)
   groupSizeMax  Int      @default(12)
@@ -97,6 +98,7 @@ model Tour {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now())
 
+  @@index([status, sortOrder])
   @@index([category, sortOrder])
   @@index([featured, sortOrder])
   @@index([sortOrder])
@@ -187,10 +189,14 @@ model Testimonial {
   country   Json
   trip      Json
   quote     Json
+  rating    Int      @default(5)
+  status    String   @default("pending")
+  pinned    Boolean  @default(false)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
 
+  @@index([status, sortOrder])
   @@index([sortOrder])
   @@rls
 }

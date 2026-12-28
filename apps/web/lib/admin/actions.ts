@@ -163,6 +163,7 @@ export type TourFormInput = {
   groupSizeMax?: number;
   featured: boolean;
   sample: boolean;
+  status?: "published" | "draft";
   photoKey: string;
   remoteUrl?: string;
   focus?: string;
@@ -196,8 +197,25 @@ export async function createTourAction(
   input: TourFormInput,
 ): Promise<ActionResult> {
   await requireAdminSession();
-  const slug = slugify(input.slug || input.titleEn);
-  if (!slug) return { ok: false, error: "Title or slug is required." };
+  const status = input.status === "draft" ? "draft" : "published";
+  const titleEn = input.titleEn.trim();
+  if (!titleEn) return { ok: false, error: "Package title is required." };
+  const slug = slugify(input.slug || titleEn);
+  if (!slug) return { ok: false, error: "A valid title or URL slug is required." };
+
+  const placeEn = input.placeEn.trim() || (status === "draft" ? "Nepal" : "");
+  const summaryEn =
+    input.summaryEn.trim() || (status === "draft" ? "Draft package — details coming soon." : "");
+  if (!placeEn || !summaryEn) {
+    return {
+      ok: false,
+      error: "Region/Place and Short Summary are required to publish. Use Save as Draft to save early.",
+    };
+  }
+
+  const groupMin = Math.max(1, Number(input.groupSizeMin) || 1);
+  const groupMax = Math.max(groupMin, Number(input.groupSizeMax) || 12);
+
   try {
     let photoKey = input.photoKey || "everest";
     if (input.remoteUrl?.trim()) {
@@ -208,7 +226,7 @@ export async function createTourAction(
         body: JSON.stringify({
           key: photoKey,
           url: input.remoteUrl.trim(),
-          alt: loc(input.titleEn),
+          alt: loc(titleEn),
           creditAuthor: "Deep Jyoti Adventure",
           creditLicense: "Proprietary",
           creditUrl: input.remoteUrl.trim(),
@@ -234,7 +252,7 @@ export async function createTourAction(
         body: JSON.stringify({
           key,
           url: trimmed,
-          alt: loc(`${input.titleEn} photo ${idx + 1}`),
+          alt: loc(`${titleEn} photo ${idx + 1}`),
           creditAuthor: "Deep Jyoti Adventure",
           creditLicense: "Proprietary",
           creditUrl: trimmed,
@@ -255,41 +273,46 @@ export async function createTourAction(
         slug,
         category: input.category,
         destinations: input.destinations ?? [],
-        place: loc(input.placeEn, input.placeNe),
-        title: loc(input.titleEn, input.titleNe),
-        summary: loc(input.summaryEn, input.summaryNe),
+        place: loc(placeEn, input.placeNe),
+        title: loc(titleEn, input.titleNe),
+        summary: loc(summaryEn, input.summaryNe),
         description: loc(
-          input.descriptionEn || input.summaryEn,
+          input.descriptionEn?.trim() || summaryEn,
           input.descriptionNe || input.summaryNe,
         ),
-        days: Number(input.days) || 1,
+        days: Math.max(1, Number(input.days) || 1),
         priceNpr: input.priceNpr,
         sample: input.sample,
-        featured: input.featured,
+        featured: status === "draft" ? false : input.featured,
+        status,
         difficulty: input.difficulty || null,
         groupSize: {
-          min: Math.max(1, Number(input.groupSizeMin) || 1),
-          max: Math.max(1, Number(input.groupSizeMax) || 12),
+          min: groupMin,
+          max: groupMax,
         },
-        season: loc(input.seasonEn || "October to April"),
-        highlights: locList(input.highlightsEn || input.summaryEn),
+        season: loc(input.seasonEn?.trim() || "October to April"),
+        highlights: locList(input.highlightsEn?.trim() || summaryEn),
         included: locList(
-          input.includedEn || "Private transport\nLicensed local guide",
+          input.includedEn?.trim() || "Private transport\nLicensed local guide",
         ),
         excluded: locList(
-          input.excludedEn || "International flights\nPersonal expenses",
+          input.excludedEn?.trim() || "International flights\nPersonal expenses",
         ),
         itinerary: mapItinerary(input.itinerary),
         accommodation: loc(
-          input.accommodationEn || "Hotel or tea house depending on route.",
+          input.accommodationEn?.trim() || "Hotel or tea house depending on route.",
         ),
-        transport: loc(input.transportEn || "Private vehicle with driver."),
+        transport: loc(input.transportEn?.trim() || "Private vehicle with driver."),
         photoKey,
         galleryKeys: galleryKeys.length > 0 ? galleryKeys : [photoKey],
       }),
     });
     revalidateCatalog();
-    return { ok: true, message: "Tour package created.", slug };
+    return {
+      ok: true,
+      message: status === "draft" ? "Saved as draft." : "Tour package published.",
+      slug,
+    };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }
@@ -315,13 +338,13 @@ export async function updateTourAction(
   if (input.difficulty !== undefined)
     payload.difficulty = input.difficulty || null;
   if (input.groupSizeMin !== undefined || input.groupSizeMax !== undefined) {
-    payload.groupSize = {
-      min: Math.max(1, Number(input.groupSizeMin) || 1),
-      max: Math.max(1, Number(input.groupSizeMax) || 12),
-    };
+    const min = Math.max(1, Number(input.groupSizeMin) || 1);
+    const max = Math.max(min, Number(input.groupSizeMax) || 12);
+    payload.groupSize = { min, max };
   }
   if (input.featured !== undefined) payload.featured = input.featured;
   if (input.sample !== undefined) payload.sample = input.sample;
+  if (input.status !== undefined) payload.status = input.status;
   if (input.seasonEn !== undefined) payload.season = loc(input.seasonEn);
   if (input.accommodationEn !== undefined)
     payload.accommodation = loc(input.accommodationEn);
@@ -413,6 +436,45 @@ export async function deleteTourAction(slug: string): Promise<ActionResult> {
     });
     revalidateCatalog();
     return { ok: true, message: "Tour package deleted." };
+  } catch (err) {
+    return { ok: false, error: errMsg(err) };
+  }
+}
+
+export async function saveTourTemplatesAction(
+  templates: Array<{
+    id: string;
+    name: string;
+    category: string;
+    days: number;
+    difficulty: string;
+    season: string;
+    groupSizeMin: number;
+    groupSizeMax: number;
+    accommodation: string;
+    transport: string;
+    highlights: string;
+    included: string;
+    excluded: string;
+    itinerary: Array<{
+      day: string;
+      title: string;
+      altitude: string;
+      detail: string;
+    }>;
+    createdAt: string;
+  }>,
+): Promise<ActionResult> {
+  await requireAdminSession();
+  try {
+    await apiFetch("/site-config/tour-templates", {
+      method: "PUT",
+      admin: true,
+      body: JSON.stringify({ templates }),
+    });
+    revalidatePath("/admin/tours/new");
+    revalidatePath("/admin/tours", "layout");
+    return { ok: true, message: "Templates saved." };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }
@@ -1180,6 +1242,9 @@ export async function createTestimonialAction(input: {
   countryEn: string;
   tripEn: string;
   quoteEn: string;
+  rating?: number;
+  status?: "pending" | "approved" | "rejected";
+  pinned?: boolean;
 }): Promise<ActionResult> {
   await requireAdminSession();
   const id = slugify(input.id || `${input.name}-${Date.now()}`);
@@ -1193,10 +1258,19 @@ export async function createTestimonialAction(input: {
         country: loc(input.countryEn),
         trip: loc(input.tripEn),
         quote: loc(input.quoteEn),
+        rating: input.rating ?? 5,
+        status: input.status ?? "approved",
+        pinned: Boolean(input.pinned),
       }),
     });
     revalidateCatalog();
-    return { ok: true, message: "Review published." };
+    return {
+      ok: true,
+      message:
+        (input.status ?? "approved") === "approved"
+          ? "Review published."
+          : "Review saved.",
+    };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }
@@ -1209,6 +1283,9 @@ export async function updateTestimonialAction(
     countryEn?: string;
     tripEn?: string;
     quoteEn?: string;
+    rating?: number;
+    status?: "pending" | "approved" | "rejected";
+    pinned?: boolean;
   },
 ): Promise<ActionResult> {
   await requireAdminSession();
@@ -1217,6 +1294,9 @@ export async function updateTestimonialAction(
   if (input.countryEn !== undefined) payload.country = loc(input.countryEn);
   if (input.tripEn !== undefined) payload.trip = loc(input.tripEn);
   if (input.quoteEn !== undefined) payload.quote = loc(input.quoteEn);
+  if (input.rating !== undefined) payload.rating = input.rating;
+  if (input.status !== undefined) payload.status = input.status;
+  if (input.pinned !== undefined) payload.pinned = input.pinned;
   try {
     await apiFetch(`/testimonials/${encodeURIComponent(id)}`, {
       method: "PATCH",
@@ -1224,7 +1304,19 @@ export async function updateTestimonialAction(
       body: JSON.stringify(payload),
     });
     revalidateCatalog();
-    return { ok: true, message: "Review updated." };
+    const label =
+      input.pinned === true && Object.keys(input).length === 1
+        ? "Review pinned to the front."
+        : input.pinned === false && Object.keys(input).length === 1
+          ? "Review unpinned."
+          : input.status === "approved"
+            ? "Review approved and published."
+            : input.status === "rejected"
+              ? "Review hidden from the site."
+              : input.status === "pending"
+                ? "Review moved to pending."
+                : "Review updated.";
+    return { ok: true, message: label };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }

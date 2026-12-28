@@ -28,6 +28,7 @@ import {
 import { cn, IconButton } from "@repo/ui";
 import { AdminThemeToggle } from "@/components/admin/admin-theme-toggle";
 import { CommandPalette } from "@/components/admin/command-palette";
+import { ConfirmProvider } from "@/components/admin/confirm-dialog";
 import { logoutAction } from "@/lib/auth/actions";
 import type { AdminNavCounts, AdminSearchItem } from "@/lib/admin/data";
 
@@ -432,7 +433,7 @@ export function AdminShell({
         </header>
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">
-          {children}
+          <ConfirmProvider>{children}</ConfirmProvider>
         </main>
       </div>
 

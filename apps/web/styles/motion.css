@@ -125,3 +125,55 @@
     rgb(18 23 26 / 0.86) 100%
   );
 }
+
+/* Continuous gallery-style marquee for traveller reviews when 4+ exist. */
+.reviews-marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 5%,
+    black 95%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 5%,
+    black 95%,
+    transparent
+  );
+}
+
+.reviews-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 1.25rem;
+  animation: reviews-scroll var(--reviews-duration, 36s) linear infinite;
+  will-change: transform;
+}
+
+.reviews-marquee:hover .reviews-marquee-track,
+.reviews-marquee:focus-within .reviews-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes reviews-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reviews-marquee {
+    overflow-x: auto;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  .reviews-marquee-track {
+    animation: none;
+  }
+}

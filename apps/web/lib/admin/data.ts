@@ -76,6 +76,7 @@ export type AdminTourRow = {
   priceNpr: number | null;
   featured: boolean;
   sample: boolean;
+  status: "published" | "draft";
   destinations: string[];
   season: string;
   groupSize: { min: number; max: number };
@@ -86,6 +87,29 @@ export type AdminTourRow = {
   includedCount: number;
   excludedCount: number;
   photoKey: string;
+};
+
+export type SavedTourTemplate = {
+  id: string;
+  name: string;
+  category: string;
+  days: number;
+  difficulty: string;
+  season: string;
+  groupSizeMin: number;
+  groupSizeMax: number;
+  accommodation: string;
+  transport: string;
+  highlights: string;
+  included: string;
+  excluded: string;
+  itinerary: Array<{
+    day: string;
+    title: string;
+    altitude: string;
+    detail: string;
+  }>;
+  createdAt: string;
 };
 
 export type AdminDestinationDetail = AdminDestinationRow & {
@@ -100,6 +124,10 @@ export type AdminTestimonialRow = {
   country: string;
   trip: string;
   quote: string;
+  rating: number;
+  status: "pending" | "approved" | "rejected";
+  pinned: boolean;
+  createdAt: string;
 };
 
 export type AdminDestinationRow = {
@@ -206,15 +234,20 @@ export async function getAdminNavCounts(): Promise<AdminNavCounts> {
   const [inquiries, tours, destinations, vehicles, hotels, activities, gallery, reviews, users] =
     await Promise.all([
       listInquiries(),
-      apiFetch<ApiTour[]>("/tours"),
+      apiFetch<ApiTour[]>("/tours/all", { admin: true }).catch(() =>
+        apiFetch<ApiTour[]>("/tours"),
+      ),
       apiFetch<ApiDestination[]>("/destinations"),
       apiFetch<ApiVehicle[]>("/vehicles"),
       apiFetch<ApiHotel[]>("/hotels"),
       apiFetch<ApiActivity[]>("/activities"),
       apiFetch<ApiGalleryItem[]>("/gallery"),
-      apiFetch<Array<{ id: string }>>("/testimonials").catch(() => []),
+      apiFetch<Array<{ id: string; status?: string }>>("/testimonials/all", {
+        admin: true,
+      }).catch(() => []),
       apiFetch<AdminUserRow[]>("/users", { admin: true }).catch(() => []),
     ]);
+  const pendingReviews = reviews.filter((r) => r.status === "pending").length;
   return {
     inquiries: inquiries.length,
     openInquiries: inquiries.filter((i) => i.status === "new").length,
@@ -223,7 +256,7 @@ export async function getAdminNavCounts(): Promise<AdminNavCounts> {
     fleet: vehicles.length + hotels.length,
     activities: activities.length,
     gallery: gallery.length,
-    reviews: reviews.length,
+    reviews: pendingReviews > 0 ? pendingReviews : reviews.length,
     users: users.length,
   };
 }
@@ -363,13 +396,29 @@ export async function getAdminPhotoOptions(): Promise<AdminPhotoOption[]> {
   }));
 }
 
+export async function getAdminTourTemplates(): Promise<SavedTourTemplate[]> {
+  await requireAdminSession();
+  try {
+    const res = await apiFetch<{
+      key: string;
+      value?: { templates?: SavedTourTemplate[] };
+    }>("/site-config/tour-templates");
+    return Array.isArray(res.value?.templates) ? res.value.templates : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function getAdminTour(
   slug: string,
 ): Promise<AdminTourDetail | null> {
   await requireAdminSession();
-  let t: ApiTour;
+  let t: ApiTour & { status?: "published" | "draft" };
   try {
-    t = await apiFetch<ApiTour>(`/tours/${encodeURIComponent(slug)}`);
+    t = await apiFetch<ApiTour & { status?: "published" | "draft" }>(
+      `/tours/admin/${encodeURIComponent(slug)}`,
+      { admin: true },
+    );
   } catch {
     return null;
   }
@@ -386,6 +435,7 @@ export async function getAdminTour(
     priceNpr: t.priceNpr,
     featured: t.featured,
     sample: t.sample,
+    status: t.status === "draft" ? "draft" : "published",
     destinations: [...t.destinations],
     season: t.season.en,
     groupSize: t.groupSize,
@@ -416,7 +466,10 @@ export async function getAdminTour(
 
 export async function getAdminTours(): Promise<AdminTourRow[]> {
   await requireAdminSession();
-  const tours = await apiFetch<ApiTour[]>("/tours");
+  const tours = await apiFetch<Array<ApiTour & { status?: "published" | "draft" }>>(
+    "/tours/all",
+    { admin: true },
+  );
   return tours.map((t) => ({
     slug: t.slug,
     title: t.title.en,
@@ -429,6 +482,7 @@ export async function getAdminTours(): Promise<AdminTourRow[]> {
     priceNpr: t.priceNpr,
     featured: t.featured,
     sample: t.sample,
+    status: t.status === "draft" ? "draft" : "published",
     destinations: [...t.destinations],
     season: t.season.en,
     groupSize: t.groupSize,
@@ -488,14 +542,22 @@ export async function getAdminTestimonials(): Promise<AdminTestimonialRow[]> {
       country: { en: string };
       trip: { en: string };
       quote: { en: string };
+      rating?: number;
+      status?: "pending" | "approved" | "rejected";
+      pinned?: boolean;
+      createdAt?: string;
     }>
-  >("/testimonials");
+  >("/testimonials/all", { admin: true });
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
     country: r.country.en,
     trip: r.trip.en,
     quote: r.quote.en,
+    rating: typeof r.rating === "number" ? r.rating : 5,
+    status: r.status ?? "approved",
+    pinned: Boolean(r.pinned),
+    createdAt: r.createdAt ?? "",
   }));
 }
 

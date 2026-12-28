@@ -1,20 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  CheckCircle2,
   ExternalLink,
   Mountain,
   Pencil,
   RotateCcw,
   Search,
+  Trash2,
   X,
 } from "lucide-react";
+import { cn } from "@repo/ui";
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import { ExportCsvButton } from "@/components/admin/export-csv-button";
+import { deleteDestinationAction } from "@/lib/admin/actions";
 import type { AdminDestinationRow } from "@/lib/admin/data";
 import { routes } from "@/lib/routes";
 
@@ -43,6 +49,12 @@ export function DestinationsTable({
   initialQuery?: string;
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
+  const [pending, startTransition] = useTransition();
+  const [feedback, setFeedback] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
   const [query, setQuery] = useState(initialQuery);
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
@@ -81,8 +93,48 @@ export function DestinationsTable({
     }
   }
 
+  async function handleDeleteDestination(dest: AdminDestinationRow) {
+    const ok = await confirm({
+      title: "Delete destination?",
+      description:
+        "This permanently removes the destination guide. Linked tours will keep working without this destination.",
+      itemName: dest.name,
+      confirmLabel: "Delete destination",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await deleteDestinationAction(dest.slug);
+      if (!res.ok) {
+        setFeedback({ type: "err", text: res.error });
+        return;
+      }
+      setFeedback({ type: "ok", text: `Deleted "${dest.name}".` });
+      router.refresh();
+    });
+  }
+
   return (
     <div className="space-y-4">
+      {feedback && (
+        <div
+          role="alert"
+          className={cn(
+            "flex items-center gap-2 rounded-control border px-4 py-3 text-sm",
+            feedback.type === "ok"
+              ? "border-success/30 bg-success-soft text-success"
+              : "border-danger/30 bg-danger-soft text-danger",
+          )}
+        >
+          {feedback.type === "ok" ? (
+            <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+          ) : (
+            <AlertCircle className="size-4 shrink-0" aria-hidden />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
       <div className="flex flex-col gap-3 rounded-panel border border-line bg-surface-raised p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 sm:max-w-md">
           <Search
@@ -251,6 +303,16 @@ export function DestinationsTable({
                           >
                             <ExternalLink className="size-3.5" aria-hidden />
                           </Link>
+                          <button
+                            type="button"
+                            disabled={pending}
+                            onClick={() => handleDeleteDestination(dest)}
+                            aria-label={`Delete ${dest.name}`}
+                            title="Delete destination"
+                            className="grid size-7 cursor-pointer place-items-center rounded-control border border-line bg-surface text-danger hover:bg-danger-soft disabled:opacity-40"
+                          >
+                            <Trash2 className="size-3.5" aria-hidden />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -262,30 +324,52 @@ export function DestinationsTable({
 
           <div className="grid gap-3 md:hidden">
             {filtered.map((dest) => (
-              <Link
+              <div
                 key={dest.slug}
-                href={`/admin/destinations/${encodeURIComponent(dest.slug)}`}
-                className="block w-full rounded-panel border border-line bg-surface-raised p-4 text-left transition-colors hover:border-primary/40"
+                className="w-full rounded-panel border border-line bg-surface-raised p-4 text-left transition-colors hover:border-primary/40"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-medium text-ink">{dest.name}</p>
-                    <p className="mt-0.5 text-xs text-ink-muted">
-                      {dest.region}
-                    </p>
+                <Link
+                  href={`/admin/destinations/${encodeURIComponent(dest.slug)}`}
+                  className="block"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-medium text-ink">{dest.name}</p>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        {dest.region}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-xs font-medium tabular-nums text-ink">
+                      <Mountain className="size-3 text-ink-muted" aria-hidden />
+                      {dest.altitude.toLocaleString("en-US")} m
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-xs font-medium tabular-nums text-ink">
-                    <Mountain className="size-3 text-ink-muted" aria-hidden />
-                    {dest.altitude.toLocaleString("en-US")} m
-                  </span>
+                  <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-xs text-ink-muted">
+                    <span>{dest.bestSeason}</span>
+                    <span className="font-semibold text-ink tabular-nums">
+                      {dest.tourCount} tours
+                    </span>
+                  </div>
+                </Link>
+                <div className="mt-3 flex items-center justify-end gap-2 border-t border-line pt-3">
+                  <Link
+                    href={`/admin/destinations/${encodeURIComponent(dest.slug)}`}
+                    className="inline-flex h-8 items-center gap-1 rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-muted"
+                  >
+                    <Pencil className="size-3" aria-hidden />
+                    Edit
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => handleDeleteDestination(dest)}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-danger hover:bg-danger-soft disabled:opacity-40"
+                  >
+                    <Trash2 className="size-3" aria-hidden />
+                    Delete
+                  </button>
                 </div>
-                <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-xs text-ink-muted">
-                  <span>{dest.bestSeason}</span>
-                  <span className="font-semibold text-ink tabular-nums">
-                    {dest.tourCount} tours
-                  </span>
-                </div>
-              </Link>
+              </div>
             ))}
           </div>
         </>

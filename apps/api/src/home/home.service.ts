@@ -89,7 +89,7 @@ export class HomeService {
     ] = await Promise.all([
       this.getConfig('home'),
       this.destinations.findAll(),
-      this.tours.findAll(),
+      this.tours.findAll({ status: 'published' }),
       this.activities.findAll(),
       this.vehicles.findAll(),
       this.hotels.findAll(),
@@ -133,6 +133,8 @@ export class HomeService {
       (s) => s.destination === cfg.journeyChangeAt,
     );
 
+    const featuredTours = allTours.filter((t) => t.featured);
+
     return {
       journey: { stops, changeAt },
       slides: (cfg.heroSlides ?? []).map((s) => ({
@@ -142,7 +144,7 @@ export class HomeService {
       welcomePhoto: this.photos.resolve(allPhotos, cfg.welcomePhotoKey),
       ctaPhoto: this.photos.resolve(allPhotos, cfg.ctaPhotoKey),
       services,
-      popularTours: allTours.filter((t) => t.featured),
+      popularTours: featuredTours.length > 0 ? featuredTours : allTours.slice(0, 4),
       destinations: allDestinations,
       treks: allTours.filter((t) => t.category === 'trekking'),
       activities: [

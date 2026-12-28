@@ -12,22 +12,28 @@ import {
   Copy,
   ExternalLink,
   Eye,
+  FileEdit,
   Mountain,
   Pencil,
   Plus,
+  RotateCcw,
+  Save,
   Sparkles,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import { Button, cn } from "@repo/ui";
 import type { AdminCategory } from "@/components/admin/category-manager";
 import { CopyButton } from "@/components/admin/copy-button";
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import { ImagePositionField } from "@/components/admin/image-position-field";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { StatusBadge } from "@/components/admin/status-badge";
 import {
   createTourAction,
   deleteTourAction,
+  saveTourTemplatesAction,
   updateTourAction,
   type TourItineraryInput,
 } from "@/lib/admin/actions";
@@ -35,6 +41,7 @@ import type {
   AdminItineraryStep,
   AdminPhotoOption,
   AdminTourDetail,
+  SavedTourTemplate,
 } from "@/lib/admin/data";
 import {
   DEFAULT_IMAGE_FOCUS,
@@ -69,6 +76,23 @@ const textareaClass =
 function makeId() {
   return Math.random().toString(36).slice(2, 10);
 }
+
+function toSlug(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+const SECTION_LINKS = [
+  { id: "sec-details", label: "Details" },
+  { id: "sec-story", label: "Story" },
+  { id: "sec-cover", label: "Cover" },
+  { id: "sec-gallery", label: "Gallery" },
+  { id: "sec-itinerary", label: "Itinerary" },
+  { id: "sec-logistics", label: "Logistics" },
+] as const;
 
 const TREK_TEMPLATE = {
   category: "trekking",
@@ -162,24 +186,40 @@ export function TourEditor({
   categories,
   destinations,
   photoOptions,
+  initialTemplates = [],
 }: {
   mode: "create" | "edit";
   initial?: AdminTourDetail;
   categories: AdminCategory[];
   destinations: Array<{ slug: string; name: string }>;
   photoOptions: AdminPhotoOption[];
+  initialTemplates?: SavedTourTemplate[];
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
+  const [savingMode, setSavingMode] = useState<
+    "published" | "draft" | "template" | null
+  >(null);
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
 
+  // Saved named templates (persisted in Postgres SiteConfig)
+  const [savedTemplates, setSavedTemplates] =
+    useState<SavedTourTemplate[]>(initialTemplates);
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [templateName, setTemplateName] = useState("");
+
   // Core fields
   const [title, setTitle] = useState(initial?.title ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(mode === "edit");
+  const [tourStatus, setTourStatus] = useState<"published" | "draft">(
+    initial?.status ?? "published",
+  );
   const [place, setPlace] = useState(initial?.place ?? "");
   const [category, setCategory] = useState(
     initial?.category ?? categories[0]?.id ?? "nepal",
@@ -262,7 +302,33 @@ export function TourEditor({
       ? initial.photoPreviewSrc
       : photoMap.get(photoKey)?.previewSrc ?? "");
 
-  function applyTemplate(template: typeof TREK_TEMPLATE) {
+  function hasUnsavedContent() {
+    return Boolean(
+      title.trim() ||
+        place.trim() ||
+        summary.trim() ||
+        description.trim() ||
+        itinerary.length > 0 ||
+        uploadedCoverUrl.trim(),
+    );
+  }
+
+  async function applyTemplate(
+    template: Omit<SavedTourTemplate, "id" | "name" | "createdAt"> & {
+      name?: string;
+    },
+  ) {
+    if (hasUnsavedContent()) {
+      const ok = await confirm({
+        title: "Apply template?",
+        description:
+          "This will replace duration, difficulty, logistics, lists, and itinerary days with the template values. Your title and cover photo will stay unchanged.",
+        itemName: template.name ?? "Template",
+        confirmLabel: "Apply template",
+        tone: "warning",
+      });
+      if (!ok) return;
+    }
     setCategory(template.category);
     setDays(String(template.days));
     setDifficulty(template.difficulty);
@@ -279,7 +345,148 @@ export function TourEditor({
     );
     setFeedback({
       type: "ok",
-      text: "Template loaded. Customize the title, itinerary, images, and pricing before saving.",
+      text: `Loaded "${template.name ?? "Template"}". Customize details and save when ready.`,
+    });
+  }
+
+  function handleSaveTemplateSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanName = templateName.trim();
+    if (!cleanName) return;
+
+    const min = Math.max(1, Number(groupMin) || 1);
+    const max = Math.max(min, Number(groupMax) || 12);
+    const entry: SavedTourTemplate = {
+      id: `tpl-${Date.now().toString(36)}`,
+      name: cleanName,
+      category,
+      days: Math.max(1, Number(days) || Math.max(1, itinerary.length)),
+      difficulty,
+      season,
+      groupSizeMin: min,
+      groupSizeMax: max,
+      accommodation,
+      transport,
+      highlights,
+      included,
+      excluded,
+      itinerary: itinerary.map(({ day, title: t, altitude, detail }) => ({
+        day,
+        title: t,
+        altitude,
+        detail,
+      })),
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextList = [entry, ...savedTemplates];
+    setSavingMode("template");
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await saveTourTemplatesAction(nextList);
+      setSavingMode(null);
+      if (!res.ok) {
+        setFeedback({ type: "err", text: res.error });
+        return;
+      }
+      setSavedTemplates(nextList);
+      setTemplateName("");
+      setTemplateModalOpen(false);
+      setFeedback({
+        type: "ok",
+        text: `Template "${cleanName}" saved for future use.`,
+      });
+      router.refresh();
+    });
+  }
+
+  async function handleDeleteTemplate(tpl: SavedTourTemplate) {
+    const ok = await confirm({
+      title: "Delete saved template?",
+      description:
+        "This template will be removed from your saved presets. Existing tours are not affected.",
+      itemName: tpl.name,
+      confirmLabel: "Delete template",
+      tone: "danger",
+    });
+    if (!ok) return;
+
+    const nextList = savedTemplates.filter((t) => t.id !== tpl.id);
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await saveTourTemplatesAction(nextList);
+      if (!res.ok) {
+        setFeedback({ type: "err", text: res.error });
+        return;
+      }
+      setSavedTemplates(nextList);
+      setFeedback({ type: "ok", text: `Template "${tpl.name}" deleted.` });
+      router.refresh();
+    });
+  }
+
+  async function handleClearForm() {
+    const ok = await confirm({
+      title: mode === "create" ? "Clear entire form?" : "Reset unsaved changes?",
+      description:
+        mode === "create"
+          ? "All fields, uploaded cover selection, gallery photos, and itinerary steps in this form will be cleared."
+          : "All unsaved edits will revert back to the last saved version of this package.",
+      confirmLabel: mode === "create" ? "Clear form" : "Reset changes",
+      tone: "warning",
+    });
+    if (!ok) return;
+
+    setTitle(initial?.title ?? "");
+    setSlug(initial?.slug ?? "");
+    setSlugTouched(mode === "edit");
+    setTourStatus(initial?.status ?? "published");
+    setPlace(initial?.place ?? "");
+    setCategory(initial?.category ?? categories[0]?.id ?? "nepal");
+    setDays(String(initial?.days ?? 1));
+    setPriceNpr(
+      initial?.priceNpr !== null && initial?.priceNpr !== undefined
+        ? String(initial.priceNpr)
+        : "",
+    );
+    setDifficulty(initial?.difficulty ?? "");
+    setGroupMin(String(initial?.groupSize.min ?? 1));
+    setGroupMax(String(initial?.groupSize.max ?? 12));
+    setSeason(initial?.season ?? "March to May, October to November");
+    setFeatured(initial?.featured ?? false);
+    setSample(initial?.sample ?? false);
+    setSelectedDestinations(initial?.destinations ?? []);
+    setSummary(initial?.summary ?? "");
+    setDescription(initial?.description ?? "");
+    setAccommodation(initial?.accommodation ?? "");
+    setTransport(initial?.transport ?? "");
+    setHighlights((initial?.highlights ?? []).join("\n"));
+    setIncluded((initial?.included ?? []).join("\n"));
+    setExcluded((initial?.excluded ?? []).join("\n"));
+    setPhotoKey(initial?.photoKey ?? photoOptions[0]?.key ?? "everest");
+    setUploadedCoverUrl("");
+    setCoverFocus(parsePhotoFocus(initial?.photoFocus));
+    setGallery(
+      (initial?.gallery ?? []).map((g) => ({
+        id: makeId(),
+        key: g.key,
+        previewSrc: g.previewSrc,
+        alt: g.alt,
+      })),
+    );
+    setNewGalleryUrl("");
+    setItinerary(
+      (initial?.itinerary ?? []).map((step: AdminItineraryStep) => ({
+        id: makeId(),
+        day: step.day,
+        title: step.title,
+        altitude: step.altitude !== null ? String(step.altitude) : "",
+        detail: step.detail,
+      })),
+    );
+    setFeedback({
+      type: "ok",
+      text: mode === "create" ? "Form cleared." : "Reverted to last saved version.",
     });
   }
 
@@ -373,11 +580,32 @@ export function TourEditor({
     });
   }
 
-  function handleSave(e: React.FormEvent) {
-    e.preventDefault();
+  function submitPackage(targetStatus: "published" | "draft") {
     setFeedback(null);
 
+    if (!title.trim()) {
+      setFeedback({
+        type: "err",
+        text: "Please enter a Package Title before saving.",
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (targetStatus === "published") {
+      if (!place.trim() || !summary.trim()) {
+        setFeedback({
+          type: "err",
+          text: "Region / Place and Short Summary are required to publish. You can use Save as Draft to save your progress anytime.",
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
+
     const parsedPrice = priceNpr.trim() ? Number(priceNpr) : null;
+    const minGuests = Math.max(1, Number(groupMin) || 1);
+    const maxGuests = Math.max(minGuests, Number(groupMax) || 12);
     const mappedItinerary: TourItineraryInput[] = itinerary
       .filter((s) => s.title.trim())
       .map((s) => ({
@@ -399,21 +627,22 @@ export function TourEditor({
 
     const payload = {
       slug: mode === "create" ? slug || undefined : undefined,
-      titleEn: title,
-      placeEn: place,
-      summaryEn: summary,
-      descriptionEn: description || summary,
+      titleEn: title.trim(),
+      placeEn: place.trim(),
+      summaryEn: summary.trim(),
+      descriptionEn: description.trim() || summary.trim(),
       category,
-      days: Number(days) || Math.max(1, mappedItinerary.length),
+      days: Math.max(1, Number(days) || Math.max(1, mappedItinerary.length)),
       priceNpr:
         parsedPrice !== null && Number.isFinite(parsedPrice)
-          ? parsedPrice
+          ? Math.max(0, parsedPrice)
           : null,
       difficulty: difficulty || null,
-      groupSizeMin: Number(groupMin) || 1,
-      groupSizeMax: Number(groupMax) || 12,
-      featured,
+      groupSizeMin: minGuests,
+      groupSizeMax: maxGuests,
+      featured: targetStatus === "draft" ? false : featured,
       sample,
+      status: targetStatus,
       photoKey,
       remoteUrl: uploadedCoverUrl || undefined,
       focus: formatPhotoFocus(coverFocus),
@@ -429,38 +658,60 @@ export function TourEditor({
       itinerary: mappedItinerary,
     };
 
+    setSavingMode(targetStatus);
     startTransition(async () => {
       const res =
         mode === "edit" && initial
           ? await updateTourAction(initial.slug, payload)
           : await createTourAction(payload);
 
+      setSavingMode(null);
+
       if (!res.ok) {
         setFeedback({ type: "err", text: res.error });
+        window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
 
-      if (mode === "create" && res.slug) {
-        router.push(`/admin/tours/${encodeURIComponent(res.slug)}`);
+      if (mode === "create") {
+        const msg =
+          targetStatus === "draft"
+            ? `"${title.trim()}" saved as draft.`
+            : `"${title.trim()}" created and published.`;
+        router.push(`/admin/tours?saved=${encodeURIComponent(msg)}`);
         router.refresh();
         return;
       }
 
+      setTourStatus(targetStatus);
       setUploadedCoverUrl("");
-      setFeedback({ type: "ok", text: res.message ?? "Saved." });
+      setFeedback({
+        type: "ok",
+        text:
+          targetStatus === "draft"
+            ? "Saved as draft (hidden from public site)."
+            : res.message ?? "Changes published.",
+      });
       router.refresh();
     });
   }
 
-  function handleDelete() {
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    submitPackage("published");
+  }
+
+  async function handleDelete() {
     if (!initial) return;
-    if (
-      !window.confirm(
-        `Delete "${initial.title}" permanently? This cannot be undone.`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: "Delete tour package?",
+      description:
+        "This permanently deletes the package, its itinerary, and removes it from the public site. This cannot be undone.",
+      itemName: initial.title,
+      confirmLabel: "Delete package",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deleteTourAction(initial.slug);
       if (!res.ok) {
@@ -491,7 +742,8 @@ export function TourEditor({
     .filter(Boolean);
 
   return (
-    <form onSubmit={handleSave} className="space-y-6 pb-16">
+    <>
+    <form onSubmit={handleSave} noValidate className="space-y-6 pb-16">
       {/* Sticky Top Action Bar */}
       <div className="sticky top-16 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
@@ -508,8 +760,21 @@ export function TourEditor({
                 {mode === "create" ? "New Tour / Trek" : title || initial?.title}
               </h1>
               {mode === "edit" && (
-                <StatusBadge tone={sample ? "warning" : "success"} dot>
-                  {sample ? "Sample" : "Live"}
+                <StatusBadge
+                  tone={
+                    tourStatus === "draft"
+                      ? "neutral"
+                      : sample
+                        ? "warning"
+                        : "success"
+                  }
+                  dot
+                >
+                  {tourStatus === "draft"
+                    ? "Draft"
+                    : sample
+                      ? "Sample"
+                      : "Live"}
                 </StatusBadge>
               )}
             </div>
@@ -517,18 +782,49 @@ export function TourEditor({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={pending}
+            onClick={() => {
+              setTemplateName(title.trim() ? `${title.trim()} Template` : "");
+              setTemplateModalOpen(true);
+            }}
+            className="h-9 gap-1.5"
+          >
+            <Save className="size-3.5" aria-hidden />
+            <span className="hidden md:inline">Save Template</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={pending}
+            onClick={handleClearForm}
+            className="h-9 gap-1.5"
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            <span className="hidden sm:inline">
+              {mode === "create" ? "Clear" : "Reset"}
+            </span>
+          </Button>
+
           {mode === "edit" && initial && (
             <>
               <CopyButton value={initial.slug} label="Copy slug" />
-              <Link
-                href={routes.tour(initial.slug)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-surface-raised px-3 text-xs font-medium text-ink hover:bg-surface-muted"
-              >
-                <ExternalLink className="size-3.5" aria-hidden />
-                <span className="hidden sm:inline">Live page</span>
-              </Link>
+              {tourStatus !== "draft" && (
+                <Link
+                  href={routes.tour(initial.slug)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-surface-raised px-3 text-xs font-medium text-ink hover:bg-surface-muted"
+                >
+                  <ExternalLink className="size-3.5" aria-hidden />
+                  <span className="hidden sm:inline">Live page</span>
+                </Link>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -542,8 +838,32 @@ export function TourEditor({
               </Button>
             </>
           )}
-          <Button type="submit" size="sm" loading={pending} className="h-9">
-            {mode === "create" ? "Create Package" : "Save Changes"}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={pending}
+            loading={savingMode === "draft"}
+            onClick={() => submitPackage("draft")}
+            className="h-9 gap-1.5"
+          >
+            <FileEdit className="size-3.5" aria-hidden />
+            Save Draft
+          </Button>
+
+          <Button
+            type="submit"
+            size="sm"
+            disabled={pending}
+            loading={savingMode === "published"}
+            className="h-9"
+          >
+            {mode === "create"
+              ? "Publish Package"
+              : tourStatus === "draft"
+                ? "Publish Now"
+                : "Save Changes"}
           </Button>
         </div>
       </div>
@@ -566,33 +886,75 @@ export function TourEditor({
         </div>
       )}
 
-      {/* Starter templates when creating */}
-      {mode === "create" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-dashed border-primary/40 bg-accent-soft/40 p-4">
-          <div className="flex items-center gap-2 text-sm text-ink">
+      {/* Starter & Saved Templates bar */}
+      <div className="space-y-3 rounded-panel border border-dashed border-primary/40 bg-accent-soft/40 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-medium text-ink">
             <Sparkles className="size-4 shrink-0 text-primary-ink" />
-            <span>Start fast with a ready itinerary template:</span>
+            <span>Templates & Quick Start</span>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => applyTemplate(TREK_TEMPLATE)}
-            >
-              5-Day Trek Template
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => applyTemplate(TOUR_TEMPLATE)}
-            >
-              3-Day Tour Template
-            </Button>
+          <div className="flex flex-wrap gap-1.5">
+            {SECTION_LINKS.map((sec) => (
+              <a
+                key={sec.id}
+                href={`#${sec.id}`}
+                className="rounded-full border border-line bg-surface-raised px-2.5 py-0.5 text-[11px] font-medium text-ink-muted transition-colors hover:border-primary hover:text-ink"
+              >
+                {sec.label}
+              </a>
+            ))}
           </div>
         </div>
-      )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              applyTemplate({ ...TREK_TEMPLATE, name: "5-Day Trek Template" })
+            }
+          >
+            5-Day Trek
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              applyTemplate({ ...TOUR_TEMPLATE, name: "3-Day Tour Template" })
+            }
+          >
+            3-Day Tour
+          </Button>
+          {savedTemplates.map((tpl) => (
+            <div
+              key={tpl.id}
+              className="inline-flex items-center overflow-hidden rounded-control border border-primary/35 bg-surface-raised"
+            >
+              <button
+                type="button"
+                onClick={() => applyTemplate(tpl)}
+                className="cursor-pointer px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+              >
+                {tpl.name}
+                <span className="ml-1.5 text-[10px] text-ink-muted tabular-nums">
+                  {tpl.days}d
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => handleDeleteTemplate(tpl)}
+                aria-label={`Delete template ${tpl.name}`}
+                className="grid h-full cursor-pointer place-items-center border-l border-line px-2 text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-40"
+              >
+                <X className="size-3" aria-hidden />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Mobile Edit / Preview Switcher */}
       <div className="inline-flex rounded-panel border border-line bg-surface-raised p-1 xl:hidden">
@@ -634,7 +996,10 @@ export function TourEditor({
           )}
         >
           {/* Section 1: Core Details */}
-          <section className="space-y-4 rounded-panel border border-line bg-surface-raised p-5 sm:p-6">
+          <section
+            id="sec-details"
+            className="scroll-mt-36 space-y-4 rounded-panel border border-line bg-surface-raised p-5 sm:p-6"
+          >
             <h2 className="font-display text-base font-semibold text-ink">
               1. Core Details
             </h2>
@@ -645,9 +1010,14 @@ export function TourEditor({
                   Package Title *
                 </label>
                 <input
-                  required
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setTitle(val);
+                    if (mode === "create" && !slugTouched) {
+                      setSlug(toSlug(val));
+                    }
+                  }}
                   placeholder="e.g. Annapurna Base Camp Trek"
                   className={inputClass}
                 />
@@ -658,15 +1028,21 @@ export function TourEditor({
                   <label className="block text-sm font-medium text-ink">
                     URL Slug{" "}
                     <span className="font-normal text-ink-muted">
-                      (auto-generated if blank)
+                      (auto-generated from title)
                     </span>
                   </label>
                   <input
                     value={slug}
-                    onChange={(e) => setSlug(e.target.value)}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setSlug(toSlug(e.target.value));
+                    }}
                     placeholder="annapurna-base-camp-trek"
                     className={`${inputClass} font-mono text-xs`}
                   />
+                  <p className="text-xs text-ink-muted">
+                    Public URL: /tours/{slug || "your-package-slug"}
+                  </p>
                 </div>
               )}
 
@@ -675,7 +1051,6 @@ export function TourEditor({
                   Region / Place *
                 </label>
                 <input
-                  required
                   value={place}
                   onChange={(e) => setPlace(e.target.value)}
                   placeholder="e.g. Annapurna region"
@@ -716,14 +1091,14 @@ export function TourEditor({
 
               <div className="space-y-1.5">
                 <label className="block text-sm font-medium text-ink">
-                  Price / Person (NPR)
+                  Price / Person (NPR, optional)
                 </label>
                 <input
                   type="number"
                   min={0}
                   value={priceNpr}
                   onChange={(e) => setPriceNpr(e.target.value)}
-                  placeholder="Leave blank for On request"
+                  placeholder="Leave blank to show 'DM for price'"
                   className={inputClass}
                 />
               </div>
@@ -791,7 +1166,7 @@ export function TourEditor({
                   onChange={(e) => setFeatured(e.target.checked)}
                   className="size-4 accent-primary"
                 />
-                Featured on homepage
+                Feature in “Popular tours in Nepal” on homepage
               </label>
               <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
                 <input
@@ -834,7 +1209,10 @@ export function TourEditor({
           </section>
 
           {/* Section 2: Summary & Description */}
-          <section className="space-y-4 rounded-panel border border-line bg-surface-raised p-5 sm:p-6">
+          <section
+            id="sec-story"
+            className="scroll-mt-36 space-y-4 rounded-panel border border-line bg-surface-raised p-5 sm:p-6"
+          >
             <h2 className="font-display text-base font-semibold text-ink">
               2. Overview & Description
             </h2>
@@ -843,7 +1221,6 @@ export function TourEditor({
                 Short Summary *
               </label>
               <textarea
-                required
                 rows={2}
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
@@ -866,7 +1243,10 @@ export function TourEditor({
           </section>
 
           {/* Section 3: Cover Photo & Framing */}
-          <section className="space-y-5 rounded-panel border border-line bg-surface-raised p-5 sm:p-6">
+          <section
+            id="sec-cover"
+            className="scroll-mt-36 space-y-5 rounded-panel border border-line bg-surface-raised p-5 sm:p-6"
+          >
             <h2 className="font-display text-base font-semibold text-ink">
               3. Cover Image & Position
             </h2>
@@ -916,7 +1296,10 @@ export function TourEditor({
           </section>
 
           {/* Section 4: Gallery Photos */}
-          <section className="space-y-4 rounded-panel border border-line bg-surface-raised p-5 sm:p-6">
+          <section
+            id="sec-gallery"
+            className="scroll-mt-36 space-y-4 rounded-panel border border-line bg-surface-raised p-5 sm:p-6"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-base font-semibold text-ink">
                 4. Gallery Images ({gallery.length})
@@ -1004,7 +1387,10 @@ export function TourEditor({
           </section>
 
           {/* Section 5: Day-by-Day Itinerary Timeline Builder */}
-          <section className="space-y-4 rounded-panel border border-line bg-surface-raised p-5 sm:p-6">
+          <section
+            id="sec-itinerary"
+            className="scroll-mt-36 space-y-4 rounded-panel border border-line bg-surface-raised p-5 sm:p-6"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-base font-semibold text-ink">
@@ -1145,7 +1531,10 @@ export function TourEditor({
           </section>
 
           {/* Section 6: Logistics & Inclusions */}
-          <section className="space-y-4 rounded-panel border border-line bg-surface-raised p-5 sm:p-6">
+          <section
+            id="sec-logistics"
+            className="scroll-mt-36 space-y-4 rounded-panel border border-line bg-surface-raised p-5 sm:p-6"
+          >
             <h2 className="font-display text-base font-semibold text-ink">
               6. Logistics & Inclusions
             </h2>
@@ -1249,7 +1638,12 @@ export function TourEditor({
                 <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-medium capitalize backdrop-blur-sm">
                   {category}
                 </span>
-                {featured && (
+                {tourStatus === "draft" && (
+                  <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                    Draft
+                  </span>
+                )}
+                {featured && tourStatus !== "draft" && (
                   <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-on-primary">
                     Featured
                   </span>
@@ -1275,9 +1669,9 @@ export function TourEditor({
               <div>
                 <span className="block text-ink-muted">Price</span>
                 <span className="font-semibold text-ink tabular-nums">
-                  {parsedPricePreview !== null
+                  {parsedPricePreview !== null && parsedPricePreview > 0
                     ? `NPR ${parsedPricePreview.toLocaleString("en-US")}`
-                    : "On request"}
+                    : "DM for price"}
                 </span>
               </div>
               <div>
@@ -1348,8 +1742,8 @@ export function TourEditor({
                     Highlights
                   </h4>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-muted">
-                    {highlightLines.slice(0, 6).map((line) => (
-                      <li key={line}>{line}</li>
+                    {highlightLines.slice(0, 6).map((line, idx) => (
+                      <li key={`${idx}-${line}`}>{line}</li>
                     ))}
                   </ul>
                 </div>
@@ -1361,8 +1755,8 @@ export function TourEditor({
                       Included ({includedLines.length})
                     </h4>
                     <ul className="mt-1.5 space-y-1 text-xs text-ink-muted">
-                      {includedLines.slice(0, 5).map((line) => (
-                        <li key={line}>✓ {line}</li>
+                      {includedLines.slice(0, 5).map((line, idx) => (
+                        <li key={`${idx}-${line}`}>✓ {line}</li>
                       ))}
                     </ul>
                   </div>
@@ -1373,8 +1767,8 @@ export function TourEditor({
                       Excluded ({excludedLines.length})
                     </h4>
                     <ul className="mt-1.5 space-y-1 text-xs text-ink-muted">
-                      {excludedLines.slice(0, 5).map((line) => (
-                        <li key={line}>× {line}</li>
+                      {excludedLines.slice(0, 5).map((line, idx) => (
+                        <li key={`${idx}-${line}`}>× {line}</li>
                       ))}
                     </ul>
                   </div>
@@ -1385,5 +1779,86 @@ export function TourEditor({
         </aside>
       </div>
     </form>
+
+    {templateModalOpen && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Save tour template"
+      >
+        <button
+          type="button"
+          aria-label="Close modal"
+          disabled={savingMode === "template"}
+          onClick={() => setTemplateModalOpen(false)}
+          className="absolute inset-0 cursor-default bg-black/55 backdrop-blur-[2px]"
+        />
+        <form
+          onSubmit={handleSaveTemplateSubmit}
+          className="relative z-10 w-full max-w-md space-y-4 rounded-panel border border-line bg-surface-raised p-6 shadow-2xl"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-ink">
+                Save as template
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Saves category, duration, difficulty, logistics, inclusions, and
+                itinerary days so you can reuse them anytime.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTemplateModalOpen(false)}
+              aria-label="Close"
+              className="grid size-8 cursor-pointer place-items-center rounded-control text-ink-muted hover:bg-surface-muted hover:text-ink"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="tpl-name-input"
+              className="block text-sm font-medium text-ink"
+            >
+              Template Name *
+            </label>
+            <input
+              id="tpl-name-input"
+              autoFocus
+              required
+              maxLength={60}
+              value={templateName}
+              onChange={(e) => setTemplateName(e.target.value)}
+              placeholder="e.g. 7-Day Classic Trek"
+              className={inputClass}
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={savingMode === "template"}
+              onClick={() => setTemplateModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              loading={savingMode === "template"}
+              disabled={!templateName.trim()}
+            >
+              Save template
+            </Button>
+          </div>
+        </form>
+      </div>
+    )}
+    </>
   );
 }

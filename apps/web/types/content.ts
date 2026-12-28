@@ -148,6 +148,10 @@ export type TestimonialRecord = {
   country: Localized;
   trip: Localized;
   quote: Localized;
+  rating?: number;
+  status?: "pending" | "approved" | "rejected";
+  pinned?: boolean;
+  createdAt?: string;
 };
 
 export type Photo = Resolved<PhotoRecord>;

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@repo/ui";
 import { AdminDrawer } from "@/components/admin/admin-drawer";
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import {
   createHotelAction,
   createVehicleAction,
@@ -34,6 +35,7 @@ export function FleetCrudPanel({
   photoKeys: string[];
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
@@ -222,8 +224,16 @@ export function FleetCrudPanel({
                 size="sm"
                 variant="outline"
                 className="text-danger"
-                onClick={() => {
-                  if (!window.confirm(`Delete vehicle "${sv.name}"?`)) return;
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: "Delete vehicle?",
+                    description:
+                      "This vehicle will be permanently removed from your fleet listing.",
+                    itemName: sv.name,
+                    confirmLabel: "Delete vehicle",
+                    tone: "danger",
+                  });
+                  if (!ok) return;
                   startTransition(async () => {
                     const r = await deleteVehicleAction(sv.slug);
                     setFeedback(
@@ -268,8 +278,16 @@ export function FleetCrudPanel({
                 size="sm"
                 variant="outline"
                 className="text-danger"
-                onClick={() => {
-                  if (!window.confirm(`Delete hotel "${sh.name}"?`)) return;
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: "Delete hotel?",
+                    description:
+                      "This hotel will be permanently removed from the public site.",
+                    itemName: sh.name,
+                    confirmLabel: "Delete hotel",
+                    tone: "danger",
+                  });
+                  if (!ok) return;
                   startTransition(async () => {
                     const r = await deleteHotelAction(sh.slug);
                     setFeedback(

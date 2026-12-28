@@ -66,7 +66,7 @@ export async function setAdminSessionCookie(token: string): Promise<void> {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: "/admin",
+    path: "/",
     maxAge: SESSION_MAX_AGE,
   });
 }
@@ -74,5 +74,5 @@ export async function setAdminSessionCookie(token: string): Promise<void> {
 /** Clears the admin session cookie. */
 export async function clearAdminSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.delete({ name: SESSION_COOKIE, path: "/admin" });
+  cookieStore.delete({ name: SESSION_COOKIE, path: "/" });
 }

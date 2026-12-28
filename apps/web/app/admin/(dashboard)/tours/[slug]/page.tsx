@@ -6,6 +6,7 @@ import {
   getAdminDestinations,
   getAdminPhotoOptions,
   getAdminTour,
+  getAdminTourTemplates,
 } from "@/lib/admin/data";
 
 export async function generateMetadata({
@@ -24,12 +25,14 @@ export default async function EditAdminTourPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [tour, categories, destinations, photoOptions] = await Promise.all([
-    getAdminTour(slug),
-    getAdminCategories("tours"),
-    getAdminDestinations(),
-    getAdminPhotoOptions(),
-  ]);
+  const [tour, categories, destinations, photoOptions, savedTemplates] =
+    await Promise.all([
+      getAdminTour(slug),
+      getAdminCategories("tours"),
+      getAdminDestinations(),
+      getAdminPhotoOptions(),
+      getAdminTourTemplates(),
+    ]);
 
   if (!tour) notFound();
 
@@ -40,6 +43,7 @@ export default async function EditAdminTourPage({
       categories={categories}
       destinations={destinations.map((d) => ({ slug: d.slug, name: d.name }))}
       photoOptions={photoOptions}
+      initialTemplates={savedTemplates}
     />
   );
 }

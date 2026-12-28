@@ -20,6 +20,7 @@ import { ToursService } from './tours.service.js';
 export class ToursController {
   constructor(private readonly toursService: ToursService) {}
 
+  /** Public list: returns published packages only. */
   @Get()
   findAll(
     @Query('category') category?: string,
@@ -29,6 +30,7 @@ export class ToursController {
     @Query('limit') limit?: string,
   ) {
     const filter = {
+      status: 'published' as const,
       ...(category ? { category } : {}),
       ...(destination ? { destination } : {}),
       ...(featured === 'true'
@@ -46,6 +48,20 @@ export class ToursController {
     return this.toursService.findAll(filter);
   }
 
+  /** Admin list: returns published and draft packages. */
+  @Get('all')
+  @UseGuards(AdminApiKeyGuard)
+  findAllForAdmin() {
+    return this.toursService.findAll({});
+  }
+
+  /** Admin single-package lookup (includes drafts). */
+  @Get('admin/:slug')
+  @UseGuards(AdminApiKeyGuard)
+  findOneForAdmin(@Param('slug') slug: string) {
+    return this.toursService.findOne(slug, true);
+  }
+
   @Get(':slug/related')
   findRelated(
     @Param('slug') slug: string,
@@ -56,7 +72,7 @@ export class ToursController {
 
   @Get(':slug')
   findOne(@Param('slug') slug: string) {
-    return this.toursService.findOne(slug);
+    return this.toursService.findOne(slug, false);
   }
 
   @Post()

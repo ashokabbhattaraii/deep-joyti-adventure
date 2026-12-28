@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@repo/ui";
 import { AdminDrawer } from "@/components/admin/admin-drawer";
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import { ImagePositionField } from "@/components/admin/image-position-field";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -41,6 +42,7 @@ export function ActivitiesView({
   photoKeys: string[];
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
@@ -133,8 +135,16 @@ export function ActivitiesView({
     });
   }
 
-  function handleDelete(item: AdminActivityRow) {
-    if (!window.confirm(`Delete activity "${item.name}"?`)) return;
+  async function handleDelete(item: AdminActivityRow) {
+    const ok = await confirm({
+      title: "Delete activity?",
+      description:
+        "This activity will be permanently removed from the homepage showcase and /activities page.",
+      itemName: item.name,
+      confirmLabel: "Delete activity",
+      tone: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       const res = await deleteActivityAction(item.slug);
       if (!res.ok) {
@@ -424,7 +434,7 @@ export function ActivitiesView({
                 value={priceNpr}
                 onChange={(e) => setPriceNpr(e.target.value)}
                 className={inputClass}
-                placeholder="On request"
+                placeholder="Leave blank for DM for price"
               />
             </div>
             <div className="space-y-1.5">
