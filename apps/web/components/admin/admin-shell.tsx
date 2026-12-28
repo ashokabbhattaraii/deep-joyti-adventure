@@ -17,6 +17,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  MessageSquareQuote,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -76,6 +77,12 @@ const navItems: NavItem[] = [
     label: "Gallery",
     icon: Images,
     countKey: "gallery",
+  },
+  {
+    href: "/admin/reviews",
+    label: "Reviews",
+    icon: MessageSquareQuote,
+    countKey: "reviews",
   },
   {
     href: "/admin/users",

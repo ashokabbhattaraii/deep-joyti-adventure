@@ -434,6 +434,10 @@ export type DestinationFormInput = {
   descriptionEn?: string;
   highlightsEn?: string;
   photoKey: string;
+  remoteUrl?: string;
+  focus?: string;
+  galleryKeys?: string[];
+  newGalleryUrls?: string[];
 };
 
 export async function createDestinationAction(
@@ -443,6 +447,54 @@ export async function createDestinationAction(
   const slug = slugify(input.slug || input.nameEn);
   if (!slug) return { ok: false, error: "Name or slug is required." };
   try {
+    let photoKey = input.photoKey || "phewa";
+    if (input.remoteUrl?.trim()) {
+      photoKey = slugify(`dest-${slug}-${Date.now()}`);
+      await apiFetch("/photos", {
+        method: "POST",
+        admin: true,
+        body: JSON.stringify({
+          key: photoKey,
+          url: input.remoteUrl.trim(),
+          alt: loc(input.nameEn),
+          creditAuthor: "Deep Jyoti Adventure",
+          creditLicense: "Proprietary",
+          creditUrl: input.remoteUrl.trim(),
+          focus: input.focus || null,
+        }),
+      });
+    } else if (input.focus && photoKey) {
+      await apiFetch(`/photos/${encodeURIComponent(photoKey)}`, {
+        method: "PATCH",
+        admin: true,
+        body: JSON.stringify({ focus: input.focus }),
+      }).catch(() => undefined);
+    }
+
+    const extraKeys: string[] = [];
+    for (const [idx, url] of (input.newGalleryUrls ?? []).entries()) {
+      const trimmed = url.trim();
+      if (!trimmed) continue;
+      const key = slugify(`dest-${slug}-gal-${Date.now()}-${idx}`);
+      await apiFetch("/photos", {
+        method: "POST",
+        admin: true,
+        body: JSON.stringify({
+          key,
+          url: trimmed,
+          alt: loc(`${input.nameEn} photo ${idx + 1}`),
+          creditAuthor: "Deep Jyoti Adventure",
+          creditLicense: "Proprietary",
+          creditUrl: trimmed,
+        }),
+      });
+      extraKeys.push(key);
+    }
+
+    const galleryKeys = [...(input.galleryKeys ?? []), ...extraKeys].filter(
+      Boolean,
+    );
+
     await apiFetch("/destinations", {
       method: "POST",
       admin: true,
@@ -457,12 +509,12 @@ export async function createDestinationAction(
         summary: loc(input.summaryEn),
         description: loc(input.descriptionEn || input.summaryEn),
         highlights: locList(input.highlightsEn || input.summaryEn),
-        photoKey: input.photoKey || "phewa",
-        galleryKeys: [input.photoKey || "phewa"],
+        photoKey,
+        galleryKeys: galleryKeys.length > 0 ? galleryKeys : [photoKey],
       }),
     });
     revalidateCatalog();
-    return { ok: true, message: "Destination created." };
+    return { ok: true, message: "Destination created.", slug };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }
@@ -489,17 +541,68 @@ export async function updateDestinationAction(
     payload.description = loc(input.descriptionEn);
   if (input.highlightsEn !== undefined)
     payload.highlights = locList(input.highlightsEn);
-  if (input.photoKey !== undefined && input.photoKey)
-    payload.photoKey = input.photoKey;
 
   try {
+    let photoKey = input.photoKey;
+    if (input.remoteUrl?.trim()) {
+      const nextKey = slugify(`dest-${slug}-${Date.now()}`);
+      await apiFetch("/photos", {
+        method: "POST",
+        admin: true,
+        body: JSON.stringify({
+          key: nextKey,
+          url: input.remoteUrl.trim(),
+          alt: loc(input.nameEn || slug),
+          creditAuthor: "Deep Jyoti Adventure",
+          creditLicense: "Proprietary",
+          creditUrl: input.remoteUrl.trim(),
+          focus: input.focus || null,
+        }),
+      });
+      photoKey = nextKey;
+    } else if (input.focus && photoKey) {
+      await apiFetch(`/photos/${encodeURIComponent(photoKey)}`, {
+        method: "PATCH",
+        admin: true,
+        body: JSON.stringify({ focus: input.focus }),
+      }).catch(() => undefined);
+    }
+    if (photoKey) payload.photoKey = photoKey;
+
+    if (input.galleryKeys !== undefined || input.newGalleryUrls !== undefined) {
+      const extraKeys: string[] = [];
+      for (const [idx, url] of (input.newGalleryUrls ?? []).entries()) {
+        const trimmed = url.trim();
+        if (!trimmed) continue;
+        const key = slugify(`dest-${slug}-gal-${Date.now()}-${idx}`);
+        await apiFetch("/photos", {
+          method: "POST",
+          admin: true,
+          body: JSON.stringify({
+            key,
+            url: trimmed,
+            alt: loc(`${input.nameEn || slug} photo ${idx + 1}`),
+            creditAuthor: "Deep Jyoti Adventure",
+            creditLicense: "Proprietary",
+            creditUrl: trimmed,
+          }),
+        });
+        extraKeys.push(key);
+      }
+      const nextGallery = [...(input.galleryKeys ?? []), ...extraKeys].filter(
+        Boolean,
+      );
+      payload.galleryKeys =
+        nextGallery.length > 0 ? nextGallery : photoKey ? [photoKey] : [];
+    }
+
     await apiFetch(`/destinations/${encodeURIComponent(slug)}`, {
       method: "PATCH",
       admin: true,
       body: JSON.stringify(payload),
     });
     revalidateCatalog();
-    return { ok: true, message: "Destination updated." };
+    return { ok: true, message: "Destination updated.", slug };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }
@@ -1064,6 +1167,80 @@ export async function deleteCategoryAction(
     });
     revalidateCatalog();
     return { ok: true, message: "Category removed." };
+  } catch (err) {
+    return { ok: false, error: errMsg(err) };
+  }
+}
+
+/* ---------- TESTIMONIALS / REVIEWS ---------- */
+
+export async function createTestimonialAction(input: {
+  id?: string;
+  name: string;
+  countryEn: string;
+  tripEn: string;
+  quoteEn: string;
+}): Promise<ActionResult> {
+  await requireAdminSession();
+  const id = slugify(input.id || `${input.name}-${Date.now()}`);
+  try {
+    await apiFetch("/testimonials", {
+      method: "POST",
+      admin: true,
+      body: JSON.stringify({
+        id,
+        name: input.name.trim(),
+        country: loc(input.countryEn),
+        trip: loc(input.tripEn),
+        quote: loc(input.quoteEn),
+      }),
+    });
+    revalidateCatalog();
+    return { ok: true, message: "Review published." };
+  } catch (err) {
+    return { ok: false, error: errMsg(err) };
+  }
+}
+
+export async function updateTestimonialAction(
+  id: string,
+  input: {
+    name?: string;
+    countryEn?: string;
+    tripEn?: string;
+    quoteEn?: string;
+  },
+): Promise<ActionResult> {
+  await requireAdminSession();
+  const payload: Record<string, unknown> = {};
+  if (input.name !== undefined) payload.name = input.name.trim();
+  if (input.countryEn !== undefined) payload.country = loc(input.countryEn);
+  if (input.tripEn !== undefined) payload.trip = loc(input.tripEn);
+  if (input.quoteEn !== undefined) payload.quote = loc(input.quoteEn);
+  try {
+    await apiFetch(`/testimonials/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      admin: true,
+      body: JSON.stringify(payload),
+    });
+    revalidateCatalog();
+    return { ok: true, message: "Review updated." };
+  } catch (err) {
+    return { ok: false, error: errMsg(err) };
+  }
+}
+
+export async function deleteTestimonialAction(
+  id: string,
+): Promise<ActionResult> {
+  await requireAdminSession();
+  try {
+    await apiFetch(`/testimonials/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      admin: true,
+    });
+    revalidateCatalog();
+    return { ok: true, message: "Review deleted." };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }

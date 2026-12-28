@@ -2,18 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
   ExternalLink,
   Mountain,
+  Pencil,
   RotateCcw,
   Search,
   X,
 } from "lucide-react";
-import { AdminDrawer } from "@/components/admin/admin-drawer";
-import { CopyButton } from "@/components/admin/copy-button";
 import { ExportCsvButton } from "@/components/admin/export-csv-button";
 import type { AdminDestinationRow } from "@/lib/admin/data";
 import { routes } from "@/lib/routes";
@@ -42,10 +42,10 @@ export function DestinationsTable({
   destinations: AdminDestinationRow[];
   initialQuery?: string;
 }) {
+  const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
-  const [selected, setSelected] = useState<AdminDestinationRow | null>(null);
 
   useEffect(() => {
     setQuery(initialQuery);
@@ -142,7 +142,7 @@ export function DestinationsTable({
           </span>{" "}
           destinations
         </p>
-        <p className="hidden sm:block">Click any row to inspect details</p>
+        <p className="hidden sm:block">Click any row to open the CMS editor</p>
       </div>
 
       {filtered.length === 0 ? (
@@ -203,56 +203,69 @@ export function DestinationsTable({
                       />
                     </button>
                   </th>
-                  <th className="px-5 py-3 text-right">Preview</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {filtered.map((dest) => (
-                  <tr
-                    key={dest.slug}
-                    onClick={() => setSelected(dest)}
-                    className="cursor-pointer transition-colors hover:bg-surface-muted/50"
-                  >
-                    <td className="px-5 py-3.5 font-medium text-ink">
-                      {dest.name}
-                    </td>
-                    <td className="px-5 py-3.5 text-ink-muted">{dest.region}</td>
-                    <td className="px-5 py-3.5 tabular-nums text-ink-muted">
-                      {dest.altitude.toLocaleString("en-US")} m
-                    </td>
-                    <td className="px-5 py-3.5 text-ink-muted">
-                      {dest.bestSeason}
-                    </td>
-                    <td className="px-5 py-3.5 tabular-nums text-ink-muted">
-                      {dest.tourCount}
-                    </td>
-                    <td
-                      className="px-5 py-3.5 text-right"
-                      onClick={(e) => e.stopPropagation()}
+                {filtered.map((dest) => {
+                  const editHref = `/admin/destinations/${encodeURIComponent(dest.slug)}`;
+                  return (
+                    <tr
+                      key={dest.slug}
+                      onClick={() => router.push(editHref)}
+                      className="cursor-pointer transition-colors hover:bg-surface-muted/50"
                     >
-                      <Link
-                        href={routes.destination(dest.slug)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-control px-2 py-1 text-xs font-medium text-primary-ink hover:bg-accent-soft"
+                      <td className="px-5 py-3.5 font-medium text-ink">
+                        {dest.name}
+                      </td>
+                      <td className="px-5 py-3.5 text-ink-muted">
+                        {dest.region}
+                      </td>
+                      <td className="px-5 py-3.5 tabular-nums text-ink-muted">
+                        {dest.altitude.toLocaleString("en-US")} m
+                      </td>
+                      <td className="px-5 py-3.5 text-ink-muted">
+                        {dest.bestSeason}
+                      </td>
+                      <td className="px-5 py-3.5 tabular-nums text-ink-muted">
+                        {dest.tourCount}
+                      </td>
+                      <td
+                        className="px-5 py-3.5 text-right"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        Open
-                        <ExternalLink className="size-3" aria-hidden />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
+                        <div className="inline-flex items-center gap-1">
+                          <Link
+                            href={editHref}
+                            className="inline-flex items-center gap-1 rounded-control border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+                          >
+                            <Pencil className="size-3" aria-hidden />
+                            Edit
+                          </Link>
+                          <Link
+                            href={routes.destination(dest.slug)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open live page for ${dest.name}`}
+                            className="inline-flex items-center rounded-control p-1.5 text-primary-ink transition-colors hover:bg-accent-soft"
+                          >
+                            <ExternalLink className="size-3.5" aria-hidden />
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           <div className="grid gap-3 md:hidden">
             {filtered.map((dest) => (
-              <button
+              <Link
                 key={dest.slug}
-                type="button"
-                onClick={() => setSelected(dest)}
-                className="w-full cursor-pointer rounded-panel border border-line bg-surface-raised p-4 text-left transition-colors hover:border-primary/40"
+                href={`/admin/destinations/${encodeURIComponent(dest.slug)}`}
+                className="block w-full rounded-panel border border-line bg-surface-raised p-4 text-left transition-colors hover:border-primary/40"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -272,85 +285,11 @@ export function DestinationsTable({
                     {dest.tourCount} tours
                   </span>
                 </div>
-              </button>
+              </Link>
             ))}
           </div>
         </>
       )}
-
-      <AdminDrawer
-        open={selected !== null}
-        onClose={() => setSelected(null)}
-        title={selected?.name ?? ""}
-        subtitle={selected?.region}
-        footer={
-          selected && (
-            <>
-              <CopyButton value={selected.slug} label="Copy slug" />
-              <Link
-                href={`/admin/tours?q=${encodeURIComponent(selected.slug)}`}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-muted"
-              >
-                View {selected.tourCount} tours
-              </Link>
-              <Link
-                href={routes.destination(selected.slug)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-control bg-primary px-3.5 text-xs font-semibold text-on-primary hover:bg-primary-hover"
-              >
-                Open live page
-                <ExternalLink className="size-3.5" aria-hidden />
-              </Link>
-            </>
-          )
-        }
-      >
-        {selected && (
-          <div className="space-y-5 text-sm">
-            <p className="leading-relaxed text-ink-muted">{selected.summary}</p>
-            <dl className="grid grid-cols-2 gap-3">
-              <div className="rounded-control border border-line bg-surface p-3">
-                <dt className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-                  Altitude
-                </dt>
-                <dd className="mt-1 font-semibold text-ink tabular-nums">
-                  {selected.altitude.toLocaleString("en-US")} m
-                </dd>
-                <p className="mt-0.5 text-xs text-ink-muted">
-                  {selected.altitudePoint}
-                </p>
-              </div>
-              <div className="rounded-control border border-line bg-surface p-3">
-                <dt className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-                  Best Season
-                </dt>
-                <dd className="mt-1 font-semibold text-ink">
-                  {selected.bestSeason}
-                </dd>
-              </div>
-            </dl>
-            <div className="border-t border-line pt-4">
-              <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                Getting There
-              </h3>
-              <p className="mt-1.5 text-ink-muted">{selected.gettingThere}</p>
-            </div>
-            {selected.highlights.length > 0 && (
-              <div className="border-t border-line pt-4">
-                <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                  Highlights
-                </h3>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-muted">
-                  {selected.highlights.map((h) => (
-                    <li key={h}>{h}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
-      </AdminDrawer>
     </div>
   );
 }
