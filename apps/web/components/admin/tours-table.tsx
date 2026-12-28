@@ -2,21 +2,19 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
   ExternalLink,
-  MapPin,
+  Pencil,
   RotateCcw,
   Search,
   Sparkles,
-  Users,
   X,
 } from "lucide-react";
 import { cn } from "@repo/ui";
-import { AdminDrawer } from "@/components/admin/admin-drawer";
-import { CopyButton } from "@/components/admin/copy-button";
 import { ExportCsvButton } from "@/components/admin/export-csv-button";
 import { StatusBadge } from "@/components/admin/status-badge";
 import type { AdminTourRow } from "@/lib/admin/data";
@@ -53,12 +51,12 @@ export function ToursTable({
   tours: AdminTourRow[];
   initialQuery?: string;
 }) {
+  const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState<string>("all");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("title");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
-  const [selected, setSelected] = useState<AdminTourRow | null>(null);
 
   useEffect(() => {
     setQuery(initialQuery);
@@ -251,7 +249,7 @@ export function ToursTable({
           </span>{" "}
           packages
         </p>
-        <p className="hidden sm:block">Click any row to inspect details</p>
+        <p className="hidden sm:block">Click any row to open the full editor</p>
       </div>
 
       {filtered.length === 0 ? (
@@ -299,7 +297,7 @@ export function ToursTable({
                       <SortIcon active={sortKey === "days"} direction={sortDir} />
                     </button>
                   </th>
-                  <th className="px-5 py-3">Difficulty</th>
+                  <th className="px-5 py-3">Itinerary</th>
                   <th className="px-5 py-3">
                     <button
                       type="button"
@@ -314,14 +312,16 @@ export function ToursTable({
                     </button>
                   </th>
                   <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Preview</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {filtered.map((tour) => (
                   <tr
                     key={tour.slug}
-                    onClick={() => setSelected(tour)}
+                    onClick={() =>
+                      router.push(`/admin/tours/${encodeURIComponent(tour.slug)}`)
+                    }
                     className="cursor-pointer transition-colors hover:bg-surface-muted/50"
                   >
                     <td className="px-5 py-3.5">
@@ -346,8 +346,8 @@ export function ToursTable({
                     <td className="px-5 py-3.5 tabular-nums text-ink-muted">
                       {tour.days}d
                     </td>
-                    <td className="px-5 py-3.5 capitalize text-ink-muted">
-                      {tour.difficulty ?? "—"}
+                    <td className="px-5 py-3.5 tabular-nums text-ink-muted">
+                      {tour.itineraryCount} steps
                     </td>
                     <td className="px-5 py-3.5 tabular-nums text-ink-muted whitespace-nowrap">
                       {formatNpr(tour.priceNpr)}
@@ -364,15 +364,25 @@ export function ToursTable({
                       className="px-5 py-3.5 text-right"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <Link
-                        href={routes.tour(tour.slug)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-control px-2 py-1 text-xs font-medium text-primary-ink hover:bg-accent-soft"
-                      >
-                        Open
-                        <ExternalLink className="size-3" aria-hidden />
-                      </Link>
+                      <div className="inline-flex items-center gap-1.5">
+                        <Link
+                          href={`/admin/tours/${encodeURIComponent(tour.slug)}`}
+                          className="inline-flex items-center gap-1 rounded-control border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:border-primary hover:text-primary-ink"
+                        >
+                          <Pencil className="size-3" aria-hidden />
+                          Edit
+                        </Link>
+                        <Link
+                          href={routes.tour(tour.slug)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Open live ${tour.title}`}
+                          title="Open live page"
+                          className="grid size-7 place-items-center rounded-control border border-line bg-surface text-ink-muted hover:text-primary-ink"
+                        >
+                          <ExternalLink className="size-3.5" aria-hidden />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -383,11 +393,10 @@ export function ToursTable({
           {/* Mobile Cards */}
           <div className="grid gap-3 md:hidden">
             {filtered.map((tour) => (
-              <button
+              <Link
                 key={tour.slug}
-                type="button"
-                onClick={() => setSelected(tour)}
-                className="w-full cursor-pointer rounded-panel border border-line bg-surface-raised p-4 text-left transition-colors hover:border-primary/40"
+                href={`/admin/tours/${encodeURIComponent(tour.slug)}`}
+                className="block rounded-panel border border-line bg-surface-raised p-4 text-left transition-colors hover:border-primary/40"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -403,157 +412,17 @@ export function ToursTable({
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-muted">
                   <span className="tabular-nums">
-                    {tour.days} days
-                    {tour.difficulty ? ` · ${tour.difficulty}` : ""}
+                    {tour.days} days · {tour.itineraryCount} steps
                   </span>
                   <span className="font-semibold text-ink tabular-nums">
                     {formatNpr(tour.priceNpr)}
                   </span>
                 </div>
-              </button>
+              </Link>
             ))}
           </div>
         </>
       )}
-
-      {/* Detail Drawer */}
-      <AdminDrawer
-        open={selected !== null}
-        onClose={() => setSelected(null)}
-        title={selected?.title ?? ""}
-        subtitle={selected ? `${selected.place} · ${selected.category}` : undefined}
-        badge={
-          selected && (
-            <StatusBadge tone={selected.sample ? "warning" : "success"} dot>
-              {selected.sample ? "Sample" : "Live"}
-            </StatusBadge>
-          )
-        }
-        footer={
-          selected && (
-            <>
-              <CopyButton value={selected.slug} label="Copy slug" />
-              <Link
-                href={routes.tour(selected.slug)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-control bg-primary px-3.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover"
-              >
-                Open live page
-                <ExternalLink className="size-3.5" aria-hidden />
-              </Link>
-            </>
-          )
-        }
-      >
-        {selected && (
-          <div className="space-y-6 text-sm">
-            <p className="leading-relaxed text-ink-muted">{selected.summary}</p>
-
-            <dl className="grid grid-cols-2 gap-3">
-              <div className="rounded-control border border-line bg-surface p-3">
-                <dt className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-                  Price / Person
-                </dt>
-                <dd className="mt-1 font-semibold text-ink tabular-nums">
-                  {formatNpr(selected.priceNpr)}
-                </dd>
-              </div>
-              <div className="rounded-control border border-line bg-surface p-3">
-                <dt className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-                  Duration
-                </dt>
-                <dd className="mt-1 font-semibold text-ink tabular-nums">
-                  {selected.days} days ({selected.itineraryCount} steps)
-                </dd>
-              </div>
-              <div className="rounded-control border border-line bg-surface p-3">
-                <dt className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-                  Group Size
-                </dt>
-                <dd className="mt-1 inline-flex items-center gap-1.5 font-semibold text-ink tabular-nums">
-                  <Users className="size-3.5 text-ink-muted" aria-hidden />
-                  {selected.groupSize.min}–{selected.groupSize.max} guests
-                </dd>
-              </div>
-              <div className="rounded-control border border-line bg-surface p-3">
-                <dt className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-                  Difficulty
-                </dt>
-                <dd className="mt-1 font-semibold text-ink capitalize">
-                  {selected.difficulty ?? "Not specified"}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="space-y-2.5 border-t border-line pt-4">
-              <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                Trip Logistics
-              </h3>
-              <dl className="space-y-2 text-sm">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-muted">Best season</dt>
-                  <dd className="text-right font-medium text-ink">
-                    {selected.season}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-muted">Accommodation</dt>
-                  <dd className="text-right font-medium text-ink">
-                    {selected.accommodation}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-muted">Transport</dt>
-                  <dd className="text-right font-medium text-ink">
-                    {selected.transport}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-muted">Inclusions / Exclusions</dt>
-                  <dd className="text-right font-medium text-ink tabular-nums">
-                    {selected.includedCount} included · {selected.excludedCount}{" "}
-                    excluded
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            {selected.destinations.length > 0 && (
-              <div className="space-y-2 border-t border-line pt-4">
-                <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                  Linked Destinations
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {selected.destinations.map((dest) => (
-                    <Link
-                      key={dest}
-                      href={`/admin/destinations?q=${encodeURIComponent(dest)}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium capitalize text-ink hover:border-primary/50 hover:bg-accent-soft"
-                    >
-                      <MapPin className="size-3 text-ink-muted" aria-hidden />
-                      {dest}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {selected.highlights.length > 0 && (
-              <div className="space-y-2 border-t border-line pt-4">
-                <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                  Highlights
-                </h3>
-                <ul className="list-disc space-y-1 pl-5 text-ink-muted">
-                  {selected.highlights.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
-      </AdminDrawer>
     </div>
   );
 }

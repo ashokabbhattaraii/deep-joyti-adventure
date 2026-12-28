@@ -5,7 +5,7 @@ import { apiFetch } from "@/lib/api";
 import { requireAdminSession } from "@/lib/auth/session";
 
 export type ActionResult =
-  | { ok: true; message?: string }
+  | { ok: true; message?: string; slug?: string }
   | { ok: false; error: string };
 
 function errMsg(err: unknown): string {
@@ -138,6 +138,13 @@ export async function deleteInquiryAction(
 
 /* ---------- TOURS ---------- */
 
+export type TourItineraryInput = {
+  day: string;
+  titleEn: string;
+  detailEn?: string;
+  altitude?: number | null;
+};
+
 export type TourFormInput = {
   slug?: string;
   titleEn: string;
@@ -152,13 +159,38 @@ export type TourFormInput = {
   days: number;
   priceNpr: number | null;
   difficulty?: string | null;
+  groupSizeMin?: number;
+  groupSizeMax?: number;
   featured: boolean;
   sample: boolean;
   photoKey: string;
+  remoteUrl?: string;
+  focus?: string;
+  galleryKeys?: string[];
+  newGalleryUrls?: string[];
   seasonEn?: string;
+  accommodationEn?: string;
+  transportEn?: string;
   destinations?: string[];
   highlightsEn?: string;
+  includedEn?: string;
+  excludedEn?: string;
+  itinerary?: TourItineraryInput[];
 };
+
+function mapItinerary(items?: TourItineraryInput[]) {
+  if (!items) return [];
+  return items
+    .filter((step) => step.day.trim() || step.titleEn.trim())
+    .map((step) => ({
+      day: step.day.trim() || "1",
+      title: loc(step.titleEn),
+      ...(step.detailEn?.trim() ? { detail: loc(step.detailEn) } : {}),
+      ...(typeof step.altitude === "number" && Number.isFinite(step.altitude)
+        ? { altitude: Math.trunc(step.altitude) }
+        : {}),
+    }));
+}
 
 export async function createTourAction(
   input: TourFormInput,
@@ -167,6 +199,55 @@ export async function createTourAction(
   const slug = slugify(input.slug || input.titleEn);
   if (!slug) return { ok: false, error: "Title or slug is required." };
   try {
+    let photoKey = input.photoKey || "everest";
+    if (input.remoteUrl?.trim()) {
+      photoKey = slugify(`tour-${slug}-${Date.now()}`);
+      await apiFetch("/photos", {
+        method: "POST",
+        admin: true,
+        body: JSON.stringify({
+          key: photoKey,
+          url: input.remoteUrl.trim(),
+          alt: loc(input.titleEn),
+          creditAuthor: "Deep Jyoti Adventure",
+          creditLicense: "Proprietary",
+          creditUrl: input.remoteUrl.trim(),
+          focus: input.focus || null,
+        }),
+      });
+    } else if (input.focus && photoKey) {
+      await apiFetch(`/photos/${encodeURIComponent(photoKey)}`, {
+        method: "PATCH",
+        admin: true,
+        body: JSON.stringify({ focus: input.focus }),
+      }).catch(() => undefined);
+    }
+
+    const extraGalleryKeys: string[] = [];
+    for (const [idx, url] of (input.newGalleryUrls ?? []).entries()) {
+      const trimmed = url.trim();
+      if (!trimmed) continue;
+      const key = slugify(`tour-${slug}-gal-${Date.now()}-${idx}`);
+      await apiFetch("/photos", {
+        method: "POST",
+        admin: true,
+        body: JSON.stringify({
+          key,
+          url: trimmed,
+          alt: loc(`${input.titleEn} photo ${idx + 1}`),
+          creditAuthor: "Deep Jyoti Adventure",
+          creditLicense: "Proprietary",
+          creditUrl: trimmed,
+        }),
+      });
+      extraGalleryKeys.push(key);
+    }
+
+    const galleryKeys = [
+      ...(input.galleryKeys ?? []),
+      ...extraGalleryKeys,
+    ].filter(Boolean);
+
     await apiFetch("/tours", {
       method: "POST",
       admin: true,
@@ -186,20 +267,29 @@ export async function createTourAction(
         sample: input.sample,
         featured: input.featured,
         difficulty: input.difficulty || null,
-        groupSize: { min: 1, max: 12 },
+        groupSize: {
+          min: Math.max(1, Number(input.groupSizeMin) || 1),
+          max: Math.max(1, Number(input.groupSizeMax) || 12),
+        },
         season: loc(input.seasonEn || "October to April"),
         highlights: locList(input.highlightsEn || input.summaryEn),
-        included: locList("Private transport\nLicensed local guide"),
-        excluded: locList("International flights\nPersonal expenses"),
-        itinerary: [],
-        accommodation: loc("Hotel or tea house depending on route."),
-        transport: loc("Private vehicle with driver."),
-        photoKey: input.photoKey || "everest",
-        galleryKeys: [input.photoKey || "everest"],
+        included: locList(
+          input.includedEn || "Private transport\nLicensed local guide",
+        ),
+        excluded: locList(
+          input.excludedEn || "International flights\nPersonal expenses",
+        ),
+        itinerary: mapItinerary(input.itinerary),
+        accommodation: loc(
+          input.accommodationEn || "Hotel or tea house depending on route.",
+        ),
+        transport: loc(input.transportEn || "Private vehicle with driver."),
+        photoKey,
+        galleryKeys: galleryKeys.length > 0 ? galleryKeys : [photoKey],
       }),
     });
     revalidateCatalog();
-    return { ok: true, message: "Tour package created." };
+    return { ok: true, message: "Tour package created.", slug };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }
@@ -224,23 +314,91 @@ export async function updateTourAction(
   if (input.priceNpr !== undefined) payload.priceNpr = input.priceNpr;
   if (input.difficulty !== undefined)
     payload.difficulty = input.difficulty || null;
+  if (input.groupSizeMin !== undefined || input.groupSizeMax !== undefined) {
+    payload.groupSize = {
+      min: Math.max(1, Number(input.groupSizeMin) || 1),
+      max: Math.max(1, Number(input.groupSizeMax) || 12),
+    };
+  }
   if (input.featured !== undefined) payload.featured = input.featured;
   if (input.sample !== undefined) payload.sample = input.sample;
-  if (input.photoKey !== undefined && input.photoKey)
-    payload.photoKey = input.photoKey;
   if (input.seasonEn !== undefined) payload.season = loc(input.seasonEn);
+  if (input.accommodationEn !== undefined)
+    payload.accommodation = loc(input.accommodationEn);
+  if (input.transportEn !== undefined)
+    payload.transport = loc(input.transportEn);
   if (input.destinations !== undefined) payload.destinations = input.destinations;
   if (input.highlightsEn !== undefined)
     payload.highlights = locList(input.highlightsEn);
+  if (input.includedEn !== undefined)
+    payload.included = locList(input.includedEn);
+  if (input.excludedEn !== undefined)
+    payload.excluded = locList(input.excludedEn);
+  if (input.itinerary !== undefined)
+    payload.itinerary = mapItinerary(input.itinerary);
 
   try {
+    let photoKey = input.photoKey;
+    if (input.remoteUrl?.trim()) {
+      const nextKey = slugify(`tour-${slug}-${Date.now()}`);
+      await apiFetch("/photos", {
+        method: "POST",
+        admin: true,
+        body: JSON.stringify({
+          key: nextKey,
+          url: input.remoteUrl.trim(),
+          alt: loc(input.titleEn || slug),
+          creditAuthor: "Deep Jyoti Adventure",
+          creditLicense: "Proprietary",
+          creditUrl: input.remoteUrl.trim(),
+          focus: input.focus || null,
+        }),
+      });
+      photoKey = nextKey;
+    } else if (input.focus && photoKey) {
+      await apiFetch(`/photos/${encodeURIComponent(photoKey)}`, {
+        method: "PATCH",
+        admin: true,
+        body: JSON.stringify({ focus: input.focus }),
+      }).catch(() => undefined);
+    }
+    if (photoKey) payload.photoKey = photoKey;
+
+    if (input.galleryKeys !== undefined || input.newGalleryUrls !== undefined) {
+      const extraGalleryKeys: string[] = [];
+      for (const [idx, url] of (input.newGalleryUrls ?? []).entries()) {
+        const trimmed = url.trim();
+        if (!trimmed) continue;
+        const key = slugify(`tour-${slug}-gal-${Date.now()}-${idx}`);
+        await apiFetch("/photos", {
+          method: "POST",
+          admin: true,
+          body: JSON.stringify({
+            key,
+            url: trimmed,
+            alt: loc(`${input.titleEn || slug} photo ${idx + 1}`),
+            creditAuthor: "Deep Jyoti Adventure",
+            creditLicense: "Proprietary",
+            creditUrl: trimmed,
+          }),
+        });
+        extraGalleryKeys.push(key);
+      }
+      const nextGallery = [
+        ...(input.galleryKeys ?? []),
+        ...extraGalleryKeys,
+      ].filter(Boolean);
+      payload.galleryKeys =
+        nextGallery.length > 0 ? nextGallery : photoKey ? [photoKey] : [];
+    }
+
     await apiFetch(`/tours/${encodeURIComponent(slug)}`, {
       method: "PATCH",
       admin: true,
       body: JSON.stringify(payload),
     });
     revalidateCatalog();
-    return { ok: true, message: "Tour package updated." };
+    return { ok: true, message: "Tour package updated.", slug };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }

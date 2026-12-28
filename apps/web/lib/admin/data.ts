@@ -41,6 +41,28 @@ export type AdminUserRow = {
   createdAt: string;
 };
 
+export type AdminItineraryStep = {
+  day: string;
+  title: string;
+  detail: string;
+  altitude: number | null;
+};
+
+export type AdminTourDetail = AdminTourRow & {
+  itinerary: AdminItineraryStep[];
+  included: string[];
+  excluded: string[];
+  photoPreviewSrc: string;
+  photoFocus: string | null;
+  gallery: Array<{ key: string; previewSrc: string; alt: string }>;
+};
+
+export type AdminPhotoOption = {
+  key: string;
+  alt: string;
+  previewSrc: string;
+};
+
 export type AdminTourRow = {
   slug: string;
   title: string;
@@ -312,6 +334,67 @@ export async function getAdminInquiries(): Promise<AdminInquiryRow[]> {
     ),
     createdAt: i.createdAt,
   }));
+}
+
+export async function getAdminPhotoOptions(): Promise<AdminPhotoOption[]> {
+  await requireAdminSession();
+  const photos = await apiFetch<ApiPhoto[]>("/photos");
+  return photos.map((p) => ({
+    key: p.key,
+    alt: p.alt.en,
+    previewSrc: resolveApiPhoto(p).src.src,
+  }));
+}
+
+export async function getAdminTour(
+  slug: string,
+): Promise<AdminTourDetail | null> {
+  await requireAdminSession();
+  let t: ApiTour;
+  try {
+    t = await apiFetch<ApiTour>(`/tours/${encodeURIComponent(slug)}`);
+  } catch {
+    return null;
+  }
+  const cover = resolveApiPhoto(t.photo);
+  return {
+    slug: t.slug,
+    title: t.title.en,
+    place: t.place.en,
+    summary: t.summary.en,
+    description: t.description.en,
+    category: t.category,
+    days: t.days,
+    difficulty: t.difficulty ?? null,
+    priceNpr: t.priceNpr,
+    featured: t.featured,
+    sample: t.sample,
+    destinations: [...t.destinations],
+    season: t.season.en,
+    groupSize: t.groupSize,
+    accommodation: t.accommodation.en,
+    transport: t.transport.en,
+    itineraryCount: t.itinerary.length,
+    highlights: t.highlights.en,
+    includedCount: t.included.en.length,
+    excludedCount: t.excluded.en.length,
+    photoKey: t.photoKey,
+    photoPreviewSrc: cover.src.src,
+    photoFocus: t.photo.focus ?? null,
+    included: t.included.en,
+    excluded: t.excluded.en,
+    itinerary: t.itinerary.map((step) => ({
+      day: step.day,
+      title: step.title.en,
+      detail: step.detail?.en ?? "",
+      altitude: typeof step.altitude === "number" ? step.altitude : null,
+    })),
+    gallery: t.gallery.map((photo, index) => ({
+      key: t.galleryKeys[index] ?? photo.key,
+      previewSrc: resolveApiPhoto(photo).src.src,
+      alt: photo.alt.en,
+    })),
+  };
 }
 
 export async function getAdminTours(): Promise<AdminTourRow[]> {
